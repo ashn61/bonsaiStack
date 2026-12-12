@@ -49,6 +49,7 @@
     DEPO_GOREV_TOPLAMI: 'dengeKulesi.tamamlananGorev',
     DEPO_PALET: 'dengeKulesi.paletSeti',
     DEPO_GUNLUK: 'dengeKulesi.gunlukGecmis',
+    DEPO_IPUCU: 'dengeKulesi.gorulenIpuclari',
     OZEL_TAS_BASLANGICI: 3,     // ilk taşlar her zaman sıradan
     RUZGAR_BASLANGICI: 6,       // bu katmandan sonra rüzgâr esmeye başlar
     RUZGAR_KUVVETI: 0.00008,    // tam şiddette, kütle başına yatay kuvvet
@@ -2601,7 +2602,8 @@
       this.sarsinti = 0;
       this.ipucuZamanlayici = null;
       this.ipucuTuru = '';
-      this.ruzgarAnlatildi = false;
+      const gorulen = Depo.okuJson(AYAR.DEPO_IPUCU, []);
+      this.gorulenIpuclari = Array.isArray(gorulen) ? gorulen : [];
       const kayitliPalet = Depo.oku(AYAR.DEPO_PALET, 'nehir');
       for (let i = 0; i < PALET_SETLERI.length; i++) {
         if (PALET_SETLERI[i].kimlik === kayitliPalet && this.gorevler.toplam >= PALET_SETLERI[i].esik) etkinPaletSeti = i;
@@ -2683,6 +2685,14 @@
       tikla(o.btnPaylas, function () { oyun.kartpostaliPaylas(); });
       tikla(o.btnKartYeniden, function () { oyun.oyunuBaslat(oyun.mod); });
       tikla(o.btnKartMenu, function () { oyun.menuyuGoster(); });
+      // Menü alt görünümleri (görevler, palet, geçmiş) ve geri düğmeleri
+      tikla(ogeAl('btnGorevler'), function () { oyun.menuGorunumu('menuGorevler'); });
+      tikla(ogeAl('btnPaletler'), function () { oyun.menuGorunumu('menuPaletler'); });
+      tikla(ogeAl('btnGecmis'), function () { oyun.menuGorunumu('menuGecmis'); });
+      const geriDugmeleri = document.querySelectorAll('[data-menu-geri]');
+      for (let i = 0; i < geriDugmeleri.length; i++) {
+        tikla(geriDugmeleri[i], function () { oyun.menuGorunumu('menuAna'); });
+      }
       tikla(o.btnSonuc, function () { oyun.sonucuPaylas(o.btnSonuc); });
       tikla(o.btnKartSonuc, function () { oyun.sonucuPaylas(o.btnKartSonuc); });
 
@@ -2806,10 +2816,22 @@
       metinYaz(o.enIyi, this.enIyiSkor);
       this.ruzgariAyarla(0, null);
       this.gorevler.gunuDenetle();
+      this.menuGorunumu('menuAna');
       this.gorevleriCiz();
       this.paletleriCiz();
       this.gecmisiCiz();
       this.kameraHedefiniGuncelle();
+    }
+
+    /** Menü panelinde tek bir görünümü gösterir: menuAna, menuGorevler, menuPaletler, menuGecmis. */
+    menuGorunumu(kimlik) {
+      const kimlikler = ['menuAna', 'menuGorevler', 'menuPaletler', 'menuGecmis'];
+      for (let i = 0; i < kimlikler.length; i++) {
+        const oge = ogeAl(kimlikler[i]);
+        if (!oge) continue;
+        if (kimlikler[i] === kimlik) goster(oge);
+        else gizle(oge);
+      }
     }
 
     // ---------------------------- Görevler, paletler, geçmiş --------------
@@ -2875,6 +2897,10 @@
         ornek.style.background = 'linear-gradient(135deg, ' + set.paletler[0].orta + ' 0 34%, ' +
           set.paletler[2].orta + ' 34% 67%, ' + set.paletler[4].koyu + ' 67% 100%)';
         dugme.appendChild(ornek);
+        const ad = document.createElement('span');
+        ad.className = 'paletAdi';
+        ad.textContent = set.ad;
+        dugme.appendChild(ad);
         if (kalan > 0) {
           const kilit = document.createElement('span');
           kilit.className = 'paletKilidi';
@@ -3005,6 +3031,15 @@
       }, sure || 4200);
     }
 
+    /** Bir konuyu yalnızca daha önce hiç gösterilmediyse gösterir. Dönüş: gösterildi mi. */
+    ipucuBirKez(tur, baslik, metin, sure) {
+      if (this.gorulenIpuclari.indexOf(tur) !== -1) return false;
+      this.gorulenIpuclari.push(tur);
+      Depo.yazJson(AYAR.DEPO_IPUCU, this.gorulenIpuclari);
+      this.ipucuGoster(tur, baslik, metin, sure);
+      return true;
+    }
+
     ipucuGizle() {
       if (this.ipucuZamanlayici) window.clearTimeout(this.ipucuZamanlayici);
       this.ipucuZamanlayici = null;
@@ -3101,7 +3136,6 @@
       this.birakisGecmisi = [];
       this.devrildi = false;
       this.sarsinti = 0;
-      this.ruzgarAnlatildi = false;
 
       gizle(o.menu);
       gizle(o.bitti);
@@ -3135,17 +3169,21 @@
         if (Math.abs(ruzgar) < 0.12) ruzgar = 0;
       }
       this.ruzgariAyarla(ruzgar, tanim);
-      // Bilgi kartı: özel taş her gelişinde özelliğini, rüzgâr ilk esişinde ne yaptığını anlatır
+      // Bilgi kartı: her konu (özel taş türü, rüzgâr, ilk dokunuş) yalnızca ilk karşılaşmada
+      // bir kez anlatılır; sonraki oyunlarda bir daha gösterilmez.
       const ozel = OZEL_TASLAR[tanim.tur];
+      let gosterildi = false;
       if (ozel) {
-        this.ipucuGoster(tanim.tur, ozel.ad, ozel.bilgi);
-      } else if (ruzgar !== 0 && !this.ruzgarAnlatildi) {
-        this.ruzgarAnlatildi = true;
-        this.ipucuGoster('ruzgar', 'Rüzgâr çıktı', 'Havadaki taşı ok yönünde sürükler. Taşı biraz rüzgârın geldiği tarafa bırak.', 5200);
-      } else if (tanim.sira === 0) {
-        this.ipucuGoster('dokunus', 'Dokun ve bırak', 'Taş alttakinin tam ortasına inerse Kusursuz Denge olur ve kombo başlar.', 5200);
-      } else if (OZEL_TASLAR[this.ipucuTuru]) {
-        // Önceki özel taşın kartı, sıradan taş gelince ekranda kalmasın
+        gosterildi = this.ipucuBirKez(tanim.tur, ozel.ad, ozel.bilgi);
+      }
+      if (!gosterildi && ruzgar !== 0) {
+        gosterildi = this.ipucuBirKez('ruzgar', 'Rüzgâr çıktı', 'Havadaki taşı ok yönünde sürükler. Taşı biraz rüzgârın geldiği tarafa bırak.', 5200);
+      }
+      if (!gosterildi && tanim.sira === 0) {
+        gosterildi = this.ipucuBirKez('dokunus', 'Dokun ve bırak', 'Taş alttakinin tam ortasına inerse Kusursuz Denge olur ve kombo başlar.', 5200);
+      }
+      if (!gosterildi && OZEL_TASLAR[this.ipucuTuru]) {
+        // Önceki özel taşın kartı, sonraki taş gelince ekranda kalmasın
         this.ipucuGizle();
       }
     }

@@ -1634,3 +1634,200 @@ body {
   color: var(--gulDerin);
   font-weight: 600;
 }
+
+
+/* =====================================================================
+   Menü: kaydırma yok. Ana görünüm kısa; görevler, palet ve geçmiş ayrı
+   görünümlerde açılır. Kısa ekranlarda panel yazısı kap yüksekliğine göre küçülür.
+   ===================================================================== */
+.camPanel {
+  font-size: min(1em, 2.85cqh);
+}
+
+.menuPaneli {
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.menuGorunumu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55em;
+  width: 100%;
+}
+
+.menuGorunumu:not(.gizli) {
+  animation: gorunumBelir 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes gorunumBelir {
+  from { opacity: 0; transform: translateY(0.5em); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.menuKisayollari {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5em;
+  width: 100%;
+}
+
+.kisayol {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  min-height: 44px;
+  padding: 0.55em 0.3em 0.5em;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 1.1em;
+  font-family: var(--yaziGovde);
+  font-size: 0.74em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--murekkep);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(247, 238, 224, 0.78));
+  box-shadow: 0 6px 14px -8px rgba(84, 62, 52, 0.5), inset 0 0 0 1px rgba(84, 112, 88, 0.14);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform var(--gecis), filter var(--gecis);
+}
+
+.kisayol svg,
+.geriDugmesi svg {
+  width: 1.7em;
+  height: 1.7em;
+  fill: none;
+  stroke: var(--adacayiKoyu);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kisayol:active {
+  transform: scale(0.97);
+}
+
+.kisayol .bolumSayaci {
+  position: absolute;
+  top: -0.5em;
+  right: -0.3em;
+  font-size: 0.92em;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--adacayiKoyu);
+}
+
+.kisayol:focus-visible,
+.geriDugmesi:focus-visible {
+  outline: 3px solid var(--adacayiDerin);
+  outline-offset: 2px;
+}
+
+.altGorunumBasligi {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+.altGorunumBasligi .panelBasligi {
+  margin: 0;
+}
+
+.geriDugmesi {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 0 0 1px rgba(84, 112, 88, 0.18);
+  cursor: pointer;
+  touch-action: manipulation;
+  transform: translateY(-50%);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Alt görünümlerde listeler ve palet seçici */
+.menuGorunumu .gorevListesi,
+.menuGorunumu .gecmisListesi {
+  width: 100%;
+  gap: 0.6em;
+  margin: 0.3em 0;
+  padding: 0.8em 0.9em;
+  border-radius: 1em;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(84, 112, 88, 0.14);
+}
+
+.menuGorunumu .gorev,
+.menuGorunumu .gecmisSatiri,
+.menuGorunumu .gecmisBos {
+  font-size: 0.9em;
+}
+
+.menuGorunumu .paletSecici {
+  justify-content: center;
+  gap: 0.5em;
+  width: 100%;
+  margin: 0.4em 0 0.2em;
+}
+
+.menuGorunumu .paletDugmesi {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: 0.5em 0.1em;
+  border-radius: 1em;
+}
+
+.menuGorunumu .paletOrnegi {
+  width: 2.7em;
+  height: 2.7em;
+}
+
+.paletAdi {
+  font-family: var(--yaziGovde);
+  font-size: 0.72em;
+  font-weight: 600;
+  color: var(--murekkep);
+}
+
+.menuGorunumu .paletKilidi {
+  top: 0.2em;
+  right: 0.5em;
+  bottom: auto;
+}
+
+.menuGorunumu .paletBilgisi {
+  margin: 0;
+  min-height: 4.2em;      /* metin değişince panel zıplamasın */
+  font-size: 0.8em;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuGorunumu:not(.gizli) {
+    animation: none;
+  }
+}

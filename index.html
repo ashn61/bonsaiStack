@@ -32,6 +32,9 @@
     <symbol id="simge-indir" viewBox="0 0 24 24"><path d="M12 4v10.5"/><path d="M7.5 10.5l4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></symbol>
     <symbol id="simge-paylas" viewBox="0 0 24 24"><circle cx="6.5" cy="12" r="2.2"/><circle cx="17" cy="6.5" r="2.2"/><circle cx="17" cy="17.5" r="2.2"/><path d="M8.5 11l6.5-3.4"/><path d="M8.5 13l6.5 3.4"/></symbol>
     <symbol id="simge-kopya" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8"/></symbol>
+    <symbol id="simge-gorev" viewBox="0 0 24 24"><path d="M4.5 7l1.6 1.6L9 5.8"/><path d="M12 7h7.5"/><path d="M4.5 13l1.6 1.6L9 11.8"/><path d="M12 13h7.5"/><path d="M5 18.8h2.6"/><path d="M12 19h7.5"/></symbol>
+    <symbol id="simge-palet" viewBox="0 0 24 24"><circle cx="8.5" cy="9" r="4.5"/><circle cx="15.5" cy="9" r="4.5"/><circle cx="12" cy="15" r="4.5"/></symbol>
+    <symbol id="simge-gecmis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
     <symbol id="simge-tamamla" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.3 12.3l2.6 2.6 4.8-5.3"/></symbol>
   </svg>
 
@@ -105,40 +108,78 @@
     <!-- Başlangıç menüsü -->
     <section id="menuEkrani" class="katman" aria-labelledby="menuBasligi">
       <div class="camPanel menuPaneli">
-        <!-- Saf CSS ile çizilmiş küçük taş kulesi süsü -->
-        <div class="tasSusu" aria-hidden="true">
-          <span class="susTas susTas3"></span>
-          <span class="susTas susTas2"></span>
-          <span class="susTas susTas1"></span>
+        <!-- Ana görünüm: kaydırma gerektirmeyecek kadar kısa tutulur -->
+        <div id="menuAna" class="menuGorunumu">
+          <!-- Saf CSS ile çizilmiş küçük taş kulesi süsü -->
+          <div class="tasSusu" aria-hidden="true">
+            <span class="susTas susTas3"></span>
+            <span class="susTas susTas2"></span>
+            <span class="susTas susTas1"></span>
+          </div>
+
+          <h1 id="menuBasligi" class="oyunBasligi">Denge Kulesi</h1>
+          <p class="altBaslik" lang="en">Bonsai Stack</p>
+          <p class="aciklama">Tek dokunuşla taşı bırak, merkezi tuttur, dengeyi koru.</p>
+
+          <div class="dugmeYigini">
+            <button id="btnZenModu" class="dugme dugmeBirincil dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-zen"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Sonsuz Zen Modu</span><span class="dugmeAltMetni">Rastgele taşlar, sınırsız huzur</span></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
+            <button id="btnGunlukMod" class="dugme dugmeGul dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-gunluk"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Günlük Meydan Okuma</span><span class="dugmeAltMetni">Bugün herkese aynı taşlar <span id="gunlukEtiket" class="gunlukEtiket"></span></span></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
+          </div>
+
+          <!-- Kısayollar: görevler, palet ve geçmiş ayrı görünümlerde açılır -->
+          <div class="menuKisayollari">
+            <button id="btnGorevler" class="kisayol" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-gorev"/></svg>
+              <span class="kisayolMetni">Görevler</span>
+              <span id="gorevSayaci" class="bolumSayaci"></span>
+            </button>
+            <button id="btnPaletler" class="kisayol" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-palet"/></svg>
+              <span class="kisayolMetni">Taş paleti</span>
+            </button>
+            <button id="btnGecmis" class="kisayol" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-gecmis"/></svg>
+              <span class="kisayolMetni">Geçmişim</span>
+            </button>
+          </div>
+
+          <p class="enIyiSatiri">En iyi skor <span id="enIyiSkor" class="enIyiDegeri">0</span></p>
         </div>
 
-        <h1 id="menuBasligi" class="oyunBasligi">Denge Kulesi</h1>
-        <p class="altBaslik" lang="en">Bonsai Stack</p>
-        <p class="aciklama">Tek dokunuşla taşı bırak, merkezi tuttur, dengeyi koru.</p>
-
-        <div class="dugmeYigini">
-          <button id="btnZenModu" class="dugme dugmeBirincil dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-zen"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Sonsuz Zen Modu</span><span class="dugmeAltMetni">Rastgele taşlar, sınırsız huzur</span></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
-          <button id="btnGunlukMod" class="dugme dugmeGul dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-gunluk"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Günlük Meydan Okuma</span><span class="dugmeAltMetni">Bugün herkese aynı taşlar <span id="gunlukEtiket" class="gunlukEtiket"></span></span></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
-        </div>
-
-        <!-- Günün görevleri: JS doldurur; tamamlanan görevler taş paletlerinin kilidini açar -->
-        <details class="menuBolumu" open>
-          <summary>Günün Görevleri <span id="gorevSayaci" class="bolumSayaci"></span></summary>
+        <!-- Alt görünüm: Günün Görevleri -->
+        <div id="menuGorevler" class="menuGorunumu gizli">
+          <div class="altGorunumBasligi">
+            <button class="geriDugmesi" type="button" data-menu-geri aria-label="Ana menüye dön">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>
+            </button>
+            <h2 class="panelBasligi">Günün Görevleri</h2>
+          </div>
           <ul id="gorevListesi" class="gorevListesi"></ul>
-        </details>
-
-        <div class="paletAlani">
-          <span class="paletBasligi">Taş paleti</span>
-          <div id="paletSecici" class="paletSecici" role="radiogroup" aria-label="Taş paleti"></div>
+          <p class="paletBilgisi">Görevler her gün yenilenir. Tamamladıkça yeni taş paletleri açılır.</p>
         </div>
-        <p id="paletBilgisi" class="paletBilgisi" role="status" aria-live="polite"></p>
 
-        <details class="menuBolumu">
-          <summary>Günlük geçmişim</summary>
+        <!-- Alt görünüm: Taş Paleti -->
+        <div id="menuPaletler" class="menuGorunumu gizli">
+          <div class="altGorunumBasligi">
+            <button class="geriDugmesi" type="button" data-menu-geri aria-label="Ana menüye dön">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>
+            </button>
+            <h2 class="panelBasligi">Taş Paleti</h2>
+          </div>
+          <div id="paletSecici" class="paletSecici" role="radiogroup" aria-label="Taş paleti"></div>
+          <p id="paletBilgisi" class="paletBilgisi" role="status" aria-live="polite"></p>
+        </div>
+
+        <!-- Alt görünüm: Günlük Geçmişim -->
+        <div id="menuGecmis" class="menuGorunumu gizli">
+          <div class="altGorunumBasligi">
+            <button class="geriDugmesi" type="button" data-menu-geri aria-label="Ana menüye dön">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>
+            </button>
+            <h2 class="panelBasligi">Günlük Geçmişim</h2>
+          </div>
           <ol id="gecmisListesi" class="gecmisListesi"></ol>
-        </details>
-
-        <p class="enIyiSatiri">En iyi skor <span id="enIyiSkor" class="enIyiDegeri">0</span></p>
+        </div>
       </div>
     </section>
 
