@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <!-- Mobilde tam ekran, yakınlaştırma kapalı, çentik alanları dahil -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#f8efe4">
+  <meta name="description" content="Denge Kulesi (Bonsai Stack): tek dokunuşla nehir taşlarını üst üste diz, dengeyi koru, kartpostalını paylaş.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Denge Kulesi">
+  <meta name="format-detection" content="telephone=no">
+  <title>Denge Kulesi · Bonsai Stack</title>
+  <!-- Satır içi simge: harici dosya yok, favicon.ico isteği de (404) oluşmaz -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f8efe4'/%3E%3Cellipse cx='32' cy='48' rx='22' ry='9' fill='%238f8a86'/%3E%3Cellipse cx='32' cy='33' rx='16' ry='8' fill='%23b9ada0'/%3E%3Cellipse cx='32' cy='20' rx='10' ry='6' fill='%239fb0a2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Düğme simgeleri: satır içi SVG kalıpları (harici dosya yok) -->
+  <svg class="simgeDeposu" width="0" height="0" aria-hidden="true" focusable="false">
+    <symbol id="simge-zen" viewBox="0 0 24 24"><ellipse cx="12" cy="18" rx="7" ry="2.8"/><ellipse cx="12" cy="12.2" rx="5" ry="2.4"/><ellipse cx="12" cy="7" rx="3.2" ry="2"/></symbol>
+    <symbol id="simge-gunluk" viewBox="0 0 24 24"><path d="M3.5 17h17"/><path d="M7 17a5 5 0 0 1 10 0"/><path d="M12 6v2.5"/><path d="M5.6 9.6l1.8 1.8"/><path d="M18.4 9.6l-1.8 1.8"/><path d="M8 20.5h8"/></symbol>
+    <symbol id="simge-canlan" viewBox="0 0 24 24"><path d="M12 5c2.2 2.6 2.2 7.4 0 11c-2.2-3.6-2.2-8.4 0-11z"/><path d="M12 16c-3.6.2-6.6-2-7.5-5.5c2.6-.2 5 .9 6.3 2.8"/><path d="M12 16c3.6.2 6.6-2 7.5-5.5c-2.6-.2-5 .9-6.3 2.8"/><path d="M6 19.5h12"/></symbol>
+    <symbol id="simge-kartpostal" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M3.5 15.5l4.5-4.5 3.5 3.5 2.5-2.5 6.5 5"/><circle cx="15.5" cy="9.5" r="1.3"/></symbol>
+    <symbol id="simge-yeniden" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M17.4 2.8v3.8h-3.8"/></symbol>
+    <symbol id="simge-menu" viewBox="0 0 24 24"><path d="M3.5 7.5c5.5 1.6 11.5 1.6 17 0"/><path d="M5.5 11h13"/><path d="M7.5 8.4V20"/><path d="M16.5 8.4V20"/><path d="M12 8.9V11"/></symbol>
+    <symbol id="simge-indir" viewBox="0 0 24 24"><path d="M12 4v10.5"/><path d="M7.5 10.5l4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></symbol>
+    <symbol id="simge-paylas" viewBox="0 0 24 24"><circle cx="6.5" cy="12" r="2.2"/><circle cx="17" cy="6.5" r="2.2"/><circle cx="17" cy="17.5" r="2.2"/><path d="M8.5 11l6.5-3.4"/><path d="M8.5 13l6.5 3.4"/></symbol>
+    <symbol id="simge-tamamla" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.3 12.3l2.6 2.6 4.8-5.3"/></symbol>
+  </svg>
+
+  <!-- Oyun kabı: masaüstünde 9:16 kart, mobilde tam ekran. Her şey bunun içinde yaşar. -->
+  <main id="oyunKabi" aria-label="Denge Kulesi oyunu">
+
+    <!-- Oyun tuvali: tüm çizim ve bırakma dokunuşları burada -->
+    <canvas id="oyunTuvali" role="img" aria-label="Oyun alanı. Taşı bırakmak için dokunun veya tıklayın."></canvas>
+
+    <!-- Üst alan: skor göstergeleri, denge çubuğu ve ses düğmesi (tuval dokunuşlarını engellemez) -->
+    <div class="ustAlan">
+      <div class="ustSatir">
+        <div id="ustBilgi">
+          <div class="istatistikSirasi">
+            <div class="bilgiKutusu">
+              <span class="bilgiBasligi">Skor</span>
+              <span id="skorDegeri" class="bilgiDegeri">0</span>
+            </div>
+            <div class="bilgiKutusu">
+              <span class="bilgiBasligi">Katman</span>
+              <span id="katmanDegeri" class="bilgiDegeri">0</span>
+            </div>
+            <div id="komboKutusu" class="bilgiKutusu">
+              <span class="bilgiBasligi">Kombo</span>
+              <span class="bilgiDegeri"><span class="komboCarpi" aria-hidden="true">×</span><span id="komboDegeri">0</span></span>
+            </div>
+          </div>
+          <span id="modEtiketi" class="modEtiketi"></span>
+        </div>
+
+        <button id="btnSes" class="simgeDugme" type="button" aria-label="Sesi aç veya kapat" aria-pressed="false" title="Ses">
+          <svg class="sesSimgesi" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <path class="sesGovde" d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/>
+            <g class="sesDalgasi">
+              <path d="M15.2 9.2a4 4 0 0 1 0 5.6"/>
+              <path d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/>
+            </g>
+            <g class="sesCarpi">
+              <path d="M15.5 9.5l5 5"/>
+              <path d="M20.5 9.5l-5 5"/>
+            </g>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Denge göstergesi: JS --egim (-1..1) özelliğini ve "tehlike" sınıfını yönetir -->
+      <div class="dengeAlani">
+        <span class="dengeBasligi">Denge Göstergesi</span>
+        <div id="dengeGostergesi" role="img" aria-label="Denge göstergesi: kulenin ağırlık merkezinin tabana göre kayması">
+          <div id="dengeImleci"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Anlık bildirim (ör. "Kusursuz Denge! x3") -->
+    <div id="bildirim" class="gizli" role="status" aria-live="polite"></div>
+
+    <!-- Yalnızca oyun sırasında görünür -->
+    <button id="btnKuleyiTamamla" class="dugme dugmeCam gizli" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-tamamla"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Kuleyi Tamamla</span></span></button>
+
+    <!-- Başlangıç menüsü -->
+    <section id="menuEkrani" class="katman" aria-labelledby="menuBasligi">
+      <div class="camPanel menuPaneli">
+        <!-- Saf CSS ile çizilmiş küçük taş kulesi süsü -->
+        <div class="tasSusu" aria-hidden="true">
+          <span class="susTas susTas3"></span>
+          <span class="susTas susTas2"></span>
+          <span class="susTas susTas1"></span>
+        </div>
+
+        <h1 id="menuBasligi" class="oyunBasligi">Denge Kulesi</h1>
+        <p class="altBaslik" lang="en">Bonsai Stack</p>
+        <p class="aciklama">Tek dokunuşla taşı bırak, merkezi tuttur, dengeyi koru.</p>
+
+        <div class="dugmeYigini">
+          <button id="btnZenModu" class="dugme dugmeBirincil dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-zen"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Sonsuz Zen Modu</span><span class="dugmeAltMetni">Rastgele taşlar, sınırsız huzur</span></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
+          <button id="btnGunlukMod" class="dugme dugmeGul dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-gunluk"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Günlük Meydan Okuma</span><span class="dugmeAltMetni">Bugün herkese aynı taşlar <span id="gunlukEtiket" class="gunlukEtiket"></span></span></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
+        </div>
+
+        <p class="enIyiSatiri">En iyi skor <span id="enIyiSkor" class="enIyiDegeri">0</span></p>
+      </div>
+    </section>
+
+    <!-- Oyun bitti ekranı -->
+    <section id="oyunBittiEkrani" class="katman gizli" aria-labelledby="oyunBittiBasligi">
+      <div class="camPanel">
+        <h2 id="oyunBittiBasligi" class="panelBasligi">Denge Bozuldu</h2>
+        <p class="aciklama">Her düşüş, yeni bir başlangıcın sessiz davetidir.</p>
+
+        <dl class="sonucIzgarasi">
+          <div class="sonucKutusu">
+            <dt>Skor</dt>
+            <dd id="sonSkor">0</dd>
+          </div>
+          <div class="sonucKutusu">
+            <dt>Katman</dt>
+            <dd id="sonKatman">0</dd>
+          </div>
+        </dl>
+
+        <div class="dugmeYigini">
+          <button id="btnCanlan" class="dugme dugmeGul dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-canlan"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Dengeyi Yeniden Kur</span><span class="dugmeAltMetni">Reklam Simülasyonu · oyun başına 1 kez</span></span></button>
+          <button id="btnKartpostal" class="dugme dugmeBirincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-kartpostal"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Kartpostalı Gör</span></span></button>
+          <div class="dugmeCifti">
+            <button id="btnYenidenOyna" class="dugme dugmeIkincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-yeniden"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Yeniden Oyna</span></span></button>
+            <button id="btnMenu" class="dugme dugmeIkincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-menu"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Ana Menü</span></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Canlanma: 3 saniyelik meditasyon / reklam simülasyonu geri sayımı -->
+    <section id="canlanmaEkrani" class="katman gizli" aria-labelledby="canlanmaBasligi">
+      <div class="camPanel canlanmaPaneli">
+        <p class="kucukEtiket">Reklam Simülasyonu</p>
+        <div class="nefesAlani">
+          <span class="nefesHalkasi nefesHalkasiDis" aria-hidden="true"></span>
+          <span class="nefesHalkasi nefesHalkasiIc" aria-hidden="true"></span>
+          <span id="geriSayim" class="geriSayim" role="timer" aria-live="assertive">3</span>
+        </div>
+        <h2 id="canlanmaBasligi" class="panelBasligi">Derin bir nefes al…</h2>
+        <p class="aciklama">Kule yeniden dengeleniyor.</p>
+      </div>
+    </section>
+
+    <!-- Kartpostal eylem çubuğu: tuvaldeki kartpostal görünür kalsın diye yalnızca altta durur -->
+    <div id="kartpostalEkrani" class="gizli" role="group" aria-label="Kartpostal işlemleri">
+      <div class="kartpostalCubugu">
+        <button id="btnIndir" class="dugme dugmeBirincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-indir"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Kartpostalı İndir (PNG)</span></span></button>
+        <button id="btnPaylas" class="dugme dugmeGul" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-paylas"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Paylaş</span></span></button>
+        <button id="btnKartpostalYeniden" class="dugme dugmeIkincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-yeniden"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Yeniden Oyna</span></span></button>
+        <button id="btnKartpostalMenu" class="dugme dugmeIkincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-menu"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Ana Menü</span></span></button>
+      </div>
+    </div>
+
+    <!-- Fizik motoru (Matter.js) yüklenemezse JS bu katmanı gösterir -->
+    <div id="yuklemeHatasi" class="gizli" role="alert">
+      <div class="camPanel">
+        <h2 class="panelBasligi">Fizik motoru yüklenemedi</h2>
+        <p class="aciklama">Oyun, Matter.js kütüphanesini internetten yükler. Bağlantını kontrol edip sayfayı yenile.</p>
+        <a class="dugme dugmeBirincil" href=""><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-yeniden"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Sayfayı Yenile</span></span></a>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="betikYok">Bu oyunun çalışması için tarayıcında JavaScript açık olmalı.</div>
+    </noscript>
+  </main>
+
+  <!-- Betikler: önce fizik motoru, sonra oyun -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <script src="oyun.js"></script>
+</body>
+</html>
