@@ -1668,6 +1668,7 @@
       this.sonSarkacY = null;   // önceki sarkacın yüksekliği (yeni taş oradan süzülerek yükselir)
       this.kokYok = false;      // denge bozulunca kökler çözülür, kule gerçekten devrilebilir
       this.dusenTemas = false;  // düşen taş bir şeye değdi mi (rüzgâr yalnızca havadayken eser)
+      this.sonGoruntu = [];     // kulenin son sağlam hâli: [{ tas, x, y, aci }]
       this.ruzgarKuvveti = 0;
 
       const kule = this;
@@ -1815,6 +1816,44 @@
       window.Matter.Engine.update(this.motor, AYAR.FIZIK_ADIMI);
     }
 
+    /** Kulenin o anki hâlini saklar (her başarılı yerleşmeden sonra çağrılır). */
+    goruntuAl() {
+      this.sonGoruntu = [];
+      for (let i = 0; i < this.taslar.length; i++) {
+        const t = this.taslar[i];
+        if (!t.yerlesti) continue;
+        this.sonGoruntu.push({ tas: t, x: t.govde.position.x, y: t.govde.position.y, aci: t.govde.angle });
+      }
+    }
+
+    /**
+     * Kule devrildikten sonra kartpostal için: kuleyi, yıkıma yol açan taş bırakılmadan
+     * önceki son sağlam hâline geri kurar. Böylece o ana kadarki emek görselde kalır.
+     * Taşlar yerlerine sabitlenir (kartpostalda fizik çalışmaz). Dönüş: taş sayısı.
+     */
+    goruntuyuGeriYukle() {
+      const M = window.Matter;
+      this.sarkaciKaldir();
+      const korunan = [];
+      for (let i = 0; i < this.sonGoruntu.length; i++) korunan.push(this.sonGoruntu[i].tas);
+      for (let i = 0; i < this.taslar.length; i++) {
+        if (korunan.indexOf(this.taslar[i]) === -1) M.Composite.remove(this.motor.world, this.taslar[i].govde);
+      }
+      for (let i = 0; i < this.sonGoruntu.length; i++) {
+        const kayit = this.sonGoruntu[i];
+        const g = kayit.tas.govde;
+        if (!g.isStatic) M.Body.setStatic(g, true);
+        M.Body.setPosition(g, { x: kayit.x, y: kayit.y });
+        M.Body.setAngle(g, kayit.aci);
+      }
+      this.taslar = korunan;
+      this.dusen = null;
+      this.dusenAdim = 0;
+      this.sakinKare = 0;
+      this.pencereOrnegi = null;
+      return this.taslar.length;
+    }
+
     /**
      * Kökleşmiş (statik) alt katmanlar kuleyi haksız yere ayakta tutmasın: her arayüzde,
      * üstte kalan tüm taşların kütle merkezi temas aralığının dışına taşmışsa kule
@@ -1915,6 +1954,7 @@
       this.dusen = null;
       const kusursuz = Math.abs(g.position.x - altX) <= AYAR.KUSURSUZ_ESIK &&
         Math.abs(g.angle) < AYAR.KUSURSUZ_ACI;
+      this.goruntuAl();
       this.dengeDenetimi();
       this.koklestir();
       return { gecerli: true, kusursuz: kusursuz, tas: tas };
@@ -2015,6 +2055,7 @@
       this.sonSarkacY = null;
       this.kokYok = false;
       this.koklestir();
+      this.goruntuAl(); // budanan taşlar sonraki kartpostalda geri gelmesin
       return this.taslar.length;
     }
   }
@@ -2512,6 +2553,7 @@
         gorevSayaci: ogeAl('gorevSayaci'),
         paletSecici: ogeAl('paletSecici'),
         gecmisListesi: ogeAl('gecmisListesi'),
+        paletBilgisi: ogeAl('paletBilgisi'),
         ipucu: ogeAl('ipucu'),
         ipucuSimge: ogeAl('ipucuSimge'),
         ipucuBaslik: ogeAl('ipucuBaslik'),
@@ -2798,10 +2840,25 @@
       metinYaz(this.ogeler.gorevSayaci, this.gorevler.tamamlananSayisi() + ' / ' + gorevler.length);
     }
 
-    paletleriCiz() {
+    /** Palet satırının altındaki açıklama; vurgulu: bir palete tıklanınca verilen yanıt. */
+    paletBilgisiYaz(metin, vurgulu) {
+      const oge = this.ogeler.paletBilgisi;
+      if (!oge) return;
+      oge.textContent = metin;
+      oge.classList.toggle('vurgulu', !!vurgulu);
+    }
+
+    paletleriCiz(bilgiyiKoru) {
       const kap = this.ogeler.paletSecici;
       if (!kap) return;
       const oyun = this;
+      if (!bilgiyiKoru) {
+        const kilitliVar = PALET_SETLERI.some(function (set) { return set.esik > oyun.gorevler.toplam; });
+        this.paletBilgisiYaz(kilitliVar
+          ? 'Rozetteki sayı, o paleti açmak için tamamlaman gereken görev sayısıdır. Şimdiye kadar ' +
+            this.gorevler.toplam + ' görev tamamladın.'
+          : 'Tüm paletler açık. Taşların rengini buradan seçebilirsin.', false);
+      }
       kap.textContent = '';
       for (let i = 0; i < PALET_SETLERI.length; i++) {
         const set = PALET_SETLERI[i];
@@ -2827,12 +2884,14 @@
         }
         dugme.addEventListener('click', function () {
           if (kalan > 0) {
-            oyun.bildirimGoster(set.ad + ': ' + kalan + ' görev daha');
+            oyun.paletBilgisiYaz(set.ad + ' paleti kilitli. Açmak için ' + kalan + ' görev daha tamamla (' +
+              oyun.gorevler.toplam + ' / ' + set.esik + '). Görevler her gün yenilenir.', true);
             return;
           }
           etkinPaletSeti = i;
           Depo.yaz(AYAR.DEPO_PALET, set.kimlik);
-          oyun.paletleriCiz();
+          oyun.paletBilgisiYaz(set.ad + ' paleti seçildi. Yeni oyunda taşlar bu renklerle gelir.', true);
+          oyun.paletleriCiz(true);
         });
         kap.appendChild(dugme);
       }
@@ -3253,9 +3312,11 @@
     kartpostalaGec() {
       if (this.durum === 'kartpostal' || this.durum === 'menu' || this.durum === 'canlanma') return;
       const o = this.ogeler;
-      // Devrilerek biten oyunda havada donmuş taşlar kalmasın: ilk bozuk taştan itibaren buda.
-      // "Kuleyi Tamamla" ile gelindiyse yerleşmiş, hafif eğik taşlar korunur.
-      this.kule.onar(this.durum === 'bitti' ? 0.3 : 0.5);
+      // Devrilerek biten oyunda kule, yıkıma yol açan taştan önceki son sağlam hâline geri
+      // kurulur: o ana kadarki emek kartpostalda kalır. "Kuleyi Tamamla" ile gelindiyse
+      // kule zaten ayaktadır; yalnızca havadaki taş budanır, hafif eğik taşlar korunur.
+      if (this.durum === 'bitti') this.kule.goruntuyuGeriYukle();
+      else this.kule.onar(0.5);
       this.parcaciklar.temizle();
       const kalan = this.kule.yerlesmisSayisi();
       const tarih = new Date();
