@@ -1239,3 +1239,382 @@ body {
   font-size: 0.86em;
   white-space: nowrap;
 }
+
+
+/* =====================================================================
+   Görevler, palet seçici, günlük geçmiş, rüzgâr etiketi
+   ===================================================================== */
+.menuBolumu {
+  width: 100%;
+  padding: 0.5em 0.8em;
+  border-radius: 1em;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(84, 112, 88, 0.14);
+}
+
+.menuBolumu summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  min-height: 1.9em;
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--murekkepYumusak);
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+
+.menuBolumu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menuBolumu summary::after {
+  content: "";
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-0.15em);
+  transition: transform var(--gecis);
+}
+
+.menuBolumu[open] summary::after {
+  transform: rotate(-135deg) translateY(-0.1em);
+}
+
+.menuBolumu summary:focus-visible {
+  outline: 3px solid var(--adacayiDerin);
+  outline-offset: 3px;
+  border-radius: 0.5em;
+}
+
+.bolumSayaci {
+  padding: 0.1em 0.6em;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--adacayiDerin);
+  background: rgba(169, 191, 164, 0.35);
+}
+
+.gorevListesi,
+.gecmisListesi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  margin: 0.4em 0 0.15em;
+  padding: 0;
+  list-style: none;
+}
+
+.gorev {
+  display: grid;
+  grid-template-columns: 1.35em 1fr auto;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.82em;
+  color: var(--murekkep);
+}
+
+.gorevIsareti {
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+  font-size: 0.8em;
+  font-weight: 700;
+  color: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(84, 112, 88, 0.45);
+}
+
+.gorev.tamam .gorevIsareti {
+  color: #ffffff;
+  background: linear-gradient(160deg, #8aa88c, var(--adacayiKoyu));
+  box-shadow: none;
+}
+
+.gorev.tamam .gorevMetni {
+  color: var(--murekkepYumusak);
+  text-decoration: line-through;
+  text-decoration-color: rgba(84, 112, 88, 0.6);
+}
+
+.gorevIlerleme {
+  font-size: 0.9em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--murekkepYumusak);
+}
+
+.gecmisSatiri {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.8em;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  color: var(--murekkep);
+}
+
+.gecmisSatiri span:first-child {
+  color: var(--murekkepYumusak);
+}
+
+.gecmisBos {
+  font-size: 0.8em;
+  color: var(--murekkepYumusak);
+}
+
+.paletAlani {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  width: 100%;
+  padding: 0 0.2em;
+}
+
+.paletBasligi {
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--murekkepYumusak);
+}
+
+.paletSecici {
+  display: flex;
+  gap: 0.45em;
+}
+
+.paletDugmesi {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.paletOrnegi {
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px -2px rgba(60, 40, 40, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+  transition: transform var(--gecis);
+}
+
+.paletDugmesi[aria-checked="true"] .paletOrnegi {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4.5px var(--adacayiKoyu);
+  transform: scale(1.06);
+}
+
+.paletDugmesi.kilitli .paletOrnegi {
+  filter: grayscale(0.85) opacity(0.55);
+}
+
+.paletKilidi {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: 1.5em;
+  padding: 0.05em 0.3em;
+  border-radius: 999px;
+  font-size: 0.62em;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #ffffff;
+  background: var(--gulDerin);
+}
+
+.paletDugmesi:focus-visible {
+  outline: 3px solid var(--adacayiDerin);
+  outline-offset: 1px;
+}
+
+/* Rüzgâr etiketi: mod etiketinin yanında, yönü ve şiddetiyle */
+.ruzgarEtiketi {
+  color: #4a5f86;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Kuleyi Tamamla": kaideyle çakışmasın diye sağ alt köşede */
+#btnKuleyiTamamla {
+  left: auto;
+  right: calc(0.8em + var(--guvenliSag));
+  transform: none;
+}
+
+#btnKuleyiTamamla:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  #btnKuleyiTamamla:hover {
+    transform: translateY(-1px);
+  }
+
+  #btnKuleyiTamamla:hover:active {
+    transform: scale(0.96);
+  }
+}
+
+/* Kartpostal çubuğu: üstte İndir (ve varsa Paylaş), altta üç kısa düğme */
+.kartpostalCubugu {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.kartpostalCubugu .dugme {
+  grid-column: span 2;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+
+.kartpostalCubugu #btnIndir,
+.kartpostalCubugu #btnPaylas {
+  grid-column: span 6;
+  font-size: 0.86em;
+}
+
+.kartpostalCubugu.paylasimli #btnIndir,
+.kartpostalCubugu.paylasimli #btnPaylas {
+  grid-column: span 3;
+}
+
+/* Menü paneli içerik artınca sıkışmasın */
+.menuPaneli {
+  gap: 0.55em;
+}
+
+.menuPaneli .aciklama {
+  margin: 0;
+}
+
+/* Rüzgâr / özel taş etiketi ses düğmesinin altında yüzer: üst alanın yüksekliğini
+   değiştirmez, böylece denge göstergesi yerinden oynamaz */
+#ruzgarEtiketi {
+  position: absolute;
+  top: calc(0.8em + var(--guvenliUst) + 44px + 0.45em);
+  right: calc(0.8em + var(--guvenliSag));
+  max-width: 60%;
+}
+
+/* İndir düğmesi yarım satırda iki satıra bölünebilir */
+.kartpostalCubugu #btnIndir {
+  white-space: normal;
+}
+
+/* =====================================================================
+   Bilgi kartı: özel taş / rüzgâr geldiğinde altta beliren kısa açıklama
+   ===================================================================== */
+.ipucu {
+  position: absolute;
+  left: 50%;
+  bottom: calc(4.6em + var(--guvenliAlt));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  width: calc(100% - 1.6em);
+  max-width: 21em;
+  padding: 0.6em 0.9em 0.6em 0.65em;
+  border-radius: 1.1em;
+  text-align: left;
+  background: var(--camArkaplan);
+  border: 1px solid var(--camKenar);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--camGolge), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  pointer-events: none;              /* dokunuşlar tuvale geçer, bırakmayı engellemez */
+  transform: translateX(-50%);
+  animation: ipucuBelir 380ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes ipucuBelir {
+  from { opacity: 0; transform: translateX(-50%) translateY(0.8em); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.ipucuSimge {
+  flex: none;
+  width: 2.9em;
+  height: 1.7em;
+  border-radius: 46% 54% 50% 50% / 58% 60% 40% 42%;
+  background: linear-gradient(180deg, #ddd8d0, #8b857d);
+  box-shadow: 0 3px 6px -2px rgba(60, 40, 50, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.ipucuSimge.agir {
+  background:
+    linear-gradient(115deg, transparent 44%, #e6c467 45% 50%, transparent 51%),
+    linear-gradient(180deg, #6f6a78, #2b2833);
+}
+
+.ipucuSimge.kaygan {
+  background:
+    linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.75) 31% 40%, transparent 41% 55%, rgba(255, 255, 255, 0.6) 56% 61%, transparent 62%),
+    linear-gradient(180deg, #e9f6fa, #84b4c8);
+}
+
+.ipucuSimge.genis {
+  width: 3.3em;
+  height: 1.05em;
+  background: linear-gradient(180deg, #e6dac8, #9b8670);
+}
+
+.ipucuSimge.ruzgar {
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 30%, #ffffff, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(160deg, #b9cdea, #6d88b8);
+}
+
+.ipucuSimge.dokunus {
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #ffffff 0 22%, rgba(255, 255, 255, 0) 24% 44%, rgba(255, 255, 255, 0.8) 46% 52%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(160deg, #8aa88c, var(--adacayiKoyu));
+}
+
+.ipucuYazi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12em;
+  min-width: 0;
+}
+
+.ipucuBaslik {
+  font-size: 0.86em;
+  font-weight: 700;
+  color: var(--murekkep);
+}
+
+.ipucuMetin {
+  font-size: 0.76em;
+  line-height: 1.35;
+  color: var(--murekkepYumusak);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ipucu {
+    animation: none;
+  }
+}
