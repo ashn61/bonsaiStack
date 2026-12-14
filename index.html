@@ -126,12 +126,15 @@
 
           <h1 id="menuBasligi" class="oyunBasligi">Denge Kulesi</h1>
           <p class="altBaslik" lang="en">Balance Stack</p>
+          <p class="menuSlogani">Tek dokunuşla taş diz, dengeyi koru.</p>
+          <p class="enIyiSatiri">En iyi skor <span id="enIyiSkor" class="enIyiDegeri">0</span></p>
+          <div class="menuBoslugu" aria-hidden="true"></div>
 
 
           <div class="dugmeYigini">
             <button id="btnZenModu" class="dugme dugmeBirincil dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-zen"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Sonsuz Zen Modu</span><span class="dugmeAltMetni">Rastgele taşlar, sınırsız huzur</span></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
             <button id="btnGunlukMod" class="dugme dugmeGul dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-gunluk"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Günlük Meydan Okuma</span><span class="dugmeAltMetni">Bugün herkese aynı taşlar <span id="gunlukEtiket" class="gunlukEtiket"></span></span></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
-            <button id="btnArcade" class="dugme dugmeIkincil dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-arcade"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Arcade</span><span class="dugmeAltMetni">20 bölüm, bölüm bölüm zorlaşır</span></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
+            <button id="btnArcade" class="dugme dugmeIkincil dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-arcade"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Arcade</span><span class="dugmeAltMetni">20 bölüm, bölüm bölüm zorlaşır</span></span><span id="arcadeYildizi" class="modRozeti"></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
           </div>
 
           <!-- Kısayollar: görevler, palet ve geçmiş ayrı görünümlerde açılır -->
@@ -155,7 +158,6 @@
             </button>
           </div>
 
-          <p class="enIyiSatiri">En iyi skor <span id="enIyiSkor" class="enIyiDegeri">0</span></p>
         </div>
 
         <!-- Alt görünüm: Arcade bölümleri -->
@@ -229,11 +231,11 @@
           <div class="temaSecici ayarSatiri" role="group" aria-label="Görünüm">
             <span class="ayarSimgesi" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-gorunum"/></svg></span>
             <span class="temaEtiketi">Görünüm</span>
-            <button class="temaDugmesi" type="button" data-ayar="tema" data-deger="gercekci" aria-pressed="false">Gerçekçi</button>
             <button class="temaDugmesi" type="button" data-ayar="tema" data-deger="sade" aria-pressed="false">Sade</button>
+            <button class="temaDugmesi" type="button" data-ayar="tema" data-deger="gercekci" aria-pressed="false">Gerçekçi</button>
           </div>
         </div>
-        <p class="paletBilgisi">Gerçekçi görünüm taşları ve dağları ışıklı, hacimli çizer; Sade görünüm düz çizimdir.</p>
+        <p class="paletBilgisi">Sade görünüm yumuşak, düz çizimdir; Gerçekçi görünüm taşları ve dağları ışıklı, hacimli çizer.</p>
         <div class="dugmeYigini">
           <button id="btnAyarlarKapat" class="dugme dugmeBirincil" type="button"><span class="dugmeYazi"><span class="dugmeMetni">Tamam</span></span></button>
         </div>
@@ -266,32 +268,49 @@
       </div>
     </section>
 
-    <section id="oyunBittiEkrani" class="katman gizli" aria-labelledby="oyunBittiBasligi">
-      <div class="camPanel">
+    <!-- Oyun sonu: kule üstte net kalır, sonuç alttan açılan yumuşak cam sayfada -->
+    <section id="oyunBittiEkrani" class="katman sonucKatmani gizli" aria-labelledby="oyunBittiBasligi">
+      <div class="sonucBasligi">
         <h2 id="oyunBittiBasligi" class="panelBasligi">Denge Bozuldu</h2>
         <p class="aciklama">Her düşüş, yeni bir başlangıcın sessiz davetidir.</p>
+      </div>
 
-        <dl class="sonucIzgarasi">
-          <div class="sonucKutusu">
-            <dt>Skor</dt>
-            <dd id="sonSkor">0</dd>
-          </div>
-          <div class="sonucKutusu">
-            <dt>Katman</dt>
+      <div id="bitisSayfasi" class="sonucSayfasi">
+        <div class="sayfaTutamagi" aria-hidden="true"></div>
+        <div class="sonucSkoru">
+          <span class="sonucEtiketi">Skor</span>
+          <span id="sonSkor" class="sonucSayisi">0</span>
+          <span id="sonRekor" class="rekorRozeti gizli">Yeni en iyi skor</span>
+        </div>
+
+        <dl class="sonucUclu">
+          <div>
+            <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="18" rx="7" ry="2.6"/><ellipse cx="12" cy="12.5" rx="5.5" ry="2.3"/><ellipse cx="12" cy="7.5" rx="4" ry="2"/></svg><span>katman</span></dt>
             <dd id="sonKatman">0</dd>
           </div>
-        </dl>
-        <p class="sonucEki">Bunun <span id="sonHiz" class="sonucEkiDegeri">0</span> puanı hızlı bırakıştan</p>
-
-        <div class="dugmeYigini">
-          <button id="btnCanlan" class="dugme dugmeGul dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-canlan"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Dengeyi Yeniden Kur</span><span class="dugmeAltMetni">Reklam Simülasyonu · oyun başına 1 kez</span></span></button>
-          <button id="btnKartpostal" class="dugme dugmeBirincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-kartpostal"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Kartpostalı Gör</span></span></button>
-          <button id="btnSonuc" class="dugme dugmeIkincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-kopya"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Sonucu Paylaş</span></span></button>
-          <div class="dugmeCifti">
-            <button id="btnYenidenOyna" class="dugme dugmeIkincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-yeniden"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Yeniden Oyna</span></span></button>
-            <button id="btnMenu" class="dugme dugmeIkincil" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-menu"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Ana Menü</span></span></button>
+          <div>
+            <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="5" width="14" height="14" rx="2.5" transform="rotate(-6 12 12)"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg><span>en uzun kombo</span></dt>
+            <dd id="sonKombo">×0</dd>
           </div>
+          <div>
+            <dt><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg><span>hız puanı</span></dt>
+            <dd>+<span id="sonHiz">0</span></dd>
+          </div>
+        </dl>
+
+        <button id="btnCanlan" class="sonucDugmesi sonucCanlan" type="button">
+          <span class="canlanHalkasi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-canlan"/></svg></span>
+          <span class="canlanYazisi"><span class="dugmeMetni">Dengeyi Yeniden Kur</span><small>Reklam Simülasyonu</small></span>
+          <span class="hakRozeti">1 hak</span>
+        </button>
+
+        <div class="sonucKarolari">
+          <button id="btnKartpostal" class="sonucKarosu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-kartpostal"/></svg><span class="dugmeMetni">Kartpostal</span></button>
+          <button id="btnSonuc" class="sonucKarosu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-paylas"/></svg><span class="dugmeMetni">Paylaş</span></button>
+          <button id="btnMenu" class="sonucKarosu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-menu"/></svg><span class="dugmeMetni">Menü</span></button>
         </div>
+
+        <button id="btnYenidenOyna" class="sonucDugmesi sonucAna" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-yeniden"/></svg><span class="dugmeMetni">Yeniden Oyna</span></button>
       </div>
     </section>
 

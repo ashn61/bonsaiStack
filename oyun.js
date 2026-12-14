@@ -174,8 +174,8 @@
     return sonuc;
   }
 
-  // Görsel tema: 'gercekci' (ışıklı, hacimli yüzeyler) ya da 'sade' (düz çizim)
-  let gorselTema = 'gercekci';
+  // Görsel tema: 'sade' (düz çizim, varsayılan) ya da 'gercekci' (ışıklı, hacimli yüzeyler)
+  let gorselTema = 'sade';
 
   // Arcade: 20 bölüm. Her bölüm hedef katmanı yükseltir, sarkacı hızlandırır, taşları daraltır;
   // 3. bölümden sonra özel taşlar, 6. bölümden sonra rüzgâr gelir. Her 5 bölümde gökyüzü değişir.
@@ -1981,6 +1981,22 @@
       return Math.min(-0.28 * gorunurYukseklik, sarkacY + (0.5 - oran) * gorunurYukseklik);
     }
 
+    /** Kulenin tamamını (zeminden zirveye) ekranın [ust, alt] bandına sığdıran kamera. */
+    static alanaUydur(g, y, tepeY, ust, alt) {
+      const taban = Kamera.tabanOlcek(g, y);
+      const ustDunya = tepeY - 30;
+      const altDunya = 40;
+      const pay = (alt - ust) * 0.08;
+      const yakinlik = sinirla((alt - ust - pay * 2) / ((altDunya - ustDunya) * taban), 0.2, 1.15);
+      const olcek = taban * yakinlik;
+      const ekranOrta = (ust + alt) / 2;
+      return {
+        x: AYAR.MERKEZ_X,
+        y: (ustDunya + altDunya) / 2 + (y / 2 - ekranOrta) / olcek,
+        yakinlik: yakinlik
+      };
+    }
+
     /** Kulenin tamamını (zeminden zirveye) kartpostal çerçevesine sığdıran kamera. */
     static kuleyeUydur(g, y, tepeY, altKayma) {
       const taban = Kamera.tabanOlcek(g, y);
@@ -3039,6 +3055,7 @@
       this.hizPuaniToplami = 0;
       this.bekleyisAdimi = 0;
       this.birakisSuresi = 0;
+      this.yeniRekor = false;
       this.ozelSayisi = 0;
       this.birakisGecmisi = [];   // her bırakış: 'k' kusursuz, 'n' normal
       this.devrildi = false;
@@ -3051,7 +3068,7 @@
       this.bolum = null;
       this.ayarlarAcik = false;
       titresimKapali = Depo.oku(AYAR.DEPO_TITRESIM, '0') === '1';
-      this.temaAyarla(Depo.okuJson(AYAR.DEPO_TEMA, 'gercekci'), false);
+      this.temaAyarla(Depo.okuJson(AYAR.DEPO_TEMA, 'sade'), false);   // ilk açılışta sade görünüm
       const kayitliPalet = Depo.oku(AYAR.DEPO_PALET, 'nehir');
       for (let i = 0; i < PALET_SETLERI.length; i++) {
         if (PALET_SETLERI[i].kimlik === kayitliPalet && this.gorevler.toplam >= PALET_SETLERI[i].esik) etkinPaletSeti = i;
@@ -3291,6 +3308,7 @@
     enIyiyiKaydet() {
       if (this.bolum) return;   // arcade bölümleri yıldızla ölçülür, en iyi skoru etkilemez
       if (this.skor > this.enIyiSkor) {
+        this.yeniRekor = this.enIyiSkor > 0;   // ilk oyunun skoru "rekor" sayılmaz
         this.enIyiSkor = this.skor;
         Depo.yaz(AYAR.DEPO_EN_IYI, this.enIyiSkor);
       }
@@ -3315,6 +3333,10 @@
       goster(o.menu);
       metinYaz(o.gunlukEtiket, '#' + GunlukTohum.bugununTohumu());
       metinYaz(o.enIyi, this.enIyiSkor);
+      const yildizlar = this.arcadeOku();
+      let yildizToplami = 0;
+      for (let i = 0; i < yildizlar.length; i++) yildizToplami += yildizlar[i];
+      metinYaz(ogeAl('arcadeYildizi'), '★ ' + yildizToplami + '/' + (BOLUM_SAYISI * 3));
       this.ruzgariAyarla(0, null);
       this.gorevler.gunuDenetle();
       this.menuGorunumu('menuAna');
@@ -3333,6 +3355,8 @@
         if (kimlikler[i] === kimlik) goster(oge);
         else gizle(oge);
       }
+      // Ana görünümde kart yoktur: başlık gökyüzüne yazılır, modlar altta durur
+      if (this.ogeler.menu) this.ogeler.menu.classList.toggle('anaGorunum', kimlik === 'menuAna');
     }
 
     // ---------------------------- Görevler, paletler, geçmiş --------------
@@ -3694,6 +3718,7 @@
       this.hizPuaniToplami = 0;
       this.bekleyisAdimi = 0;
       this.birakisSuresi = 0;
+      this.yeniRekor = false;
       this.ozelSayisi = 0;
       this.birakisGecmisi = [];
       this.devrildi = false;
@@ -4097,8 +4122,13 @@
       metinYaz(o.sonSkor, this.skor);
       metinYaz(o.sonKatman, this.enYuksekKatman);
       metinYaz(ogeAl('sonHiz'), this.hizPuaniToplami);
+      metinYaz(ogeAl('sonKombo'), '×' + this.enUzunKombo);
+      const rekor = ogeAl('sonRekor');
+      if (this.yeniRekor) goster(rekor);
+      else gizle(rekor);
       if (this.canlanmaKullanildi) gizle(o.btnCanlan);
       else goster(o.btnCanlan);
+      this.ustAlaniGizle(true);   // sonuç ekranında üst bant kuleyi ve başlığı örtmesin
       goster(o.bitti);
     }
 
@@ -4139,6 +4169,7 @@
       this.sonZaman = null;
       gizle(o.canlanma);
       goster(o.btnTamamla);
+      this.ustAlaniGizle(false);
       this.hudGuncelle();
       this.siradakiTasiHazirla();
       this.durum = 'oynuyor';
@@ -4272,6 +4303,20 @@
 
     // ---------------------------- Kamera & çizim --------------------------
     /** Ekrandaki kartpostalda alt eylem çubuğunun kapladığı yükseklik (tuval pikseli). */
+    /** Oyun sonu ekranında kuleye kalan dikey bant (tuval pikseli): başlığın altı ile sayfanın üstü. */
+    sonucAlani() {
+      const sayfa = ogeAl('bitisSayfasi');
+      const baslik = this.ogeler.bitti ? this.ogeler.bitti.querySelector('.sonucBasligi') : null;
+      const gorunen = this.tuval.clientHeight;
+      if (!sayfa || !baslik || !(gorunen > 0)) return null;
+      const tuvalUst = this.tuval.getBoundingClientRect().top;
+      const oran = this.tuval.height / gorunen;
+      const ust = (baslik.getBoundingClientRect().bottom - tuvalUst) * oran;
+      const alt = (sayfa.getBoundingClientRect().top - tuvalUst) * oran;
+      if (!(alt - ust > 40)) return null;
+      return { ust: ust, alt: alt };
+    }
+
     kartpostalAltBoslugu() {
       const oge = this.ogeler.kartpostal;
       const gorunenYukseklik = this.tuval.clientHeight;
@@ -4282,9 +4327,14 @@
     kameraHedefiniGuncelle() {
       const g = this.tuval.width;
       const y = this.tuval.height;
+      const sonucAlani = this.durum === 'bitti' ? this.sonucAlani() : null;
       if (this.durum === 'kartpostal') {
         const kayma = KartpostalOlusturucu.altKayma(g, y, this.kartpostalAltBoslugu());
         const uygun = Kamera.kuleyeUydur(g, y, this.kule.tepeY(), kayma);
+        this.kamera.hedefBelirle(uygun.x, uygun.y, uygun.yakinlik);
+      } else if (sonucAlani) {
+        // Oyun sonu: kule, başlık ile alttaki sonuç sayfası arasındaki boşluğa sığdırılır
+        const uygun = Kamera.alanaUydur(g, y, this.kule.tepeY(), sonucAlani.ust, sonucAlani.alt);
         this.kamera.hedefBelirle(uygun.x, uygun.y, uygun.yakinlik);
       } else {
         this.kamera.hedefBelirle(AYAR.MERKEZ_X, Kamera.oyunHedefY(g, y, this.kule.tepeY(), this.sarkacOrani), 1);
