@@ -2,7 +2,7 @@
  * Strateji: önce ağ (her zaman güncel sürüm), ağ yoksa önbellek. */
 'use strict';
 
-const ONBELLEK_ADI = 'denge-kulesi-v2';
+const ONBELLEK_ADI = 'denge-kulesi-v3';
 const KABUK_DOSYALARI = [
   './',
   'index.html',

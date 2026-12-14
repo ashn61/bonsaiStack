@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Denge Kulesi (Bonsai Stack) — stil dosyası
+   Denge Kulesi (Balance Stack) — stil dosyası
    Açık renkli zen görünümü: sıcak krem, gül pembesi, adaçayı yeşili, mürekkep grisi
    ========================================================================== */
 
@@ -1828,6 +1828,950 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .menuGorunumu:not(.gizli) {
+    animation: none;
+  }
+}
+
+
+/* Oyun sonu: skorun ne kadarının hız puanı olduğunu söyleyen satır */
+.sonucEki {
+  margin: -0.2em 0 0;
+  font-size: 0.8em;
+  color: var(--murekkepYumusak);
+  text-align: center;
+}
+
+.sonucEkiDegeri {
+  font-weight: 700;
+  color: var(--adacayiKoyu);
+}
+
+
+/* =====================================================================
+   Arcade (bölümler), bölüm sonu ekranı ve görünüm (tema) seçici
+   ===================================================================== */
+.temaSecici {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  width: 100%;
+  padding: 0.25em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(84, 112, 88, 0.14);
+}
+
+.temaEtiketi {
+  flex: none;
+  padding: 0 0.5em 0 0.8em;
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--murekkepYumusak);
+}
+
+.temaDugmesi {
+  flex: 1;
+  min-height: 2.6em;
+  padding: 0.3em 0.4em;
+  border: none;
+  border-radius: 999px;
+  font-family: var(--yaziGovde);
+  font-size: 0.78em;
+  font-weight: 600;
+  color: var(--murekkep);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background var(--gecis), color var(--gecis);
+}
+
+.temaDugmesi.secili {
+  color: #ffffff;
+  background: var(--adacayiKoyu);
+  box-shadow: 0 4px 10px -6px rgba(40, 60, 44, 0.8);
+}
+
+.temaDugmesi:focus-visible,
+.bolumDugmesi:focus-visible {
+  outline: 3px solid var(--adacayiDerin);
+  outline-offset: 2px;
+}
+
+.bolumIzgarasi {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4em;
+  width: 100%;
+  margin: 0.2em 0;
+}
+
+.bolumDugmesi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1em;
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+  padding: 0.2em 0;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 0.9em;
+  font-family: var(--yaziGovde);
+  color: var(--murekkep);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(247, 238, 224, 0.8));
+  box-shadow: 0 6px 14px -8px rgba(84, 62, 52, 0.5), inset 0 0 0 1px rgba(84, 112, 88, 0.14);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform var(--gecis);
+}
+
+.bolumDugmesi:active {
+  transform: scale(0.95);
+}
+
+.bolumDugmesi.bitti {
+  background: linear-gradient(180deg, rgba(232, 243, 228, 0.96), rgba(206, 226, 204, 0.86));
+}
+
+.bolumDugmesi.kilitli {
+  color: var(--murekkepYumusak);
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(84, 112, 88, 0.1);
+  cursor: default;
+  opacity: 0.7;
+}
+
+.bolumNo {
+  font-family: var(--yaziBaslik, Georgia, serif);
+  font-size: 1.15em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.bolumYildizi {
+  font-size: 0.56em;
+  letter-spacing: 0.05em;
+  color: #b0803a;
+  line-height: 1.2;
+}
+
+.bolumDugmesi.kilitli .bolumYildizi {
+  color: var(--murekkepYumusak);
+  letter-spacing: 0;
+}
+
+.bolumToplami {
+  font-weight: 700;
+  color: var(--adacayiKoyu);
+  white-space: nowrap;
+}
+
+.bolumYildizlari {
+  margin: 0;
+  font-size: 2.6em;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: #c9973f;
+  text-shadow: 0 2px 8px rgba(201, 151, 63, 0.35);
+  animation: yildizBelir 520ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@keyframes yildizBelir {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bolumYildizlari {
+    animation: none;
+  }
+}
+
+
+/* =====================================================================
+   Ayarlar ekranı ve sağ üstteki durum etiketinin dikkat çekme animasyonu
+   ===================================================================== */
+.ayarlarKatmani {
+  z-index: 40;   /* menünün ve oyun sonu ekranlarının üstünde */
+}
+
+.ayarListesi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  width: 100%;
+}
+
+.ayarListesi .temaEtiketi {
+  width: 5.6em;
+  text-align: left;
+}
+
+.menuKisayollari {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4em;
+}
+
+.menuKisayollari .kisayol {
+  font-size: 0.68em;
+}
+
+#btnAyarlar svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Rüzgâr / özel taş etiketi: her yeni durumda iki kez büyüyüp küçülür */
+#ruzgarEtiketi {
+  transform-origin: right center;
+}
+
+#ruzgarEtiketi.dikkat {
+  animation: etiketDikkat 1100ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+@keyframes etiketDikkat {
+  0%   { transform: scale(0.6); opacity: 0; }
+  22%  { transform: scale(1.45); opacity: 1; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.55), 0 10px 24px -8px rgba(60, 80, 130, 0.7); }
+  45%  { transform: scale(1); }
+  68%  { transform: scale(1.25); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.4), 0 10px 24px -8px rgba(60, 80, 130, 0.5); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ruzgarEtiketi.dikkat {
+    animation: none;
+  }
+}
+
+
+/* =====================================================================
+   Arcade bölüm haritası: diyarlar ve nehir taşı biçiminde bölümler
+   ===================================================================== */
+.bolumIzgarasi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+}
+
+.diyar {
+  --diyarRengi: #c98f7c;
+  --diyarAcik: #fbe6dc;
+  padding: 0.35em 0.5em 0.5em;
+  border-radius: 1.1em;
+  background: linear-gradient(90deg, var(--diyarAcik), rgba(255, 255, 255, 0.35));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.diyar-altin  { --diyarRengi: #b98432; --diyarAcik: #fbeccb; }
+.diyar-alaca  { --diyarRengi: #7c62ad; --diyarAcik: #e8defa; }
+.diyar-kuzey  { --diyarRengi: #3f8f7c; --diyarAcik: #d7f0e8; }
+
+.diyarAdi {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0 0 0.3em 0.2em;
+  font-family: var(--yaziBaslik);
+  font-size: 0.74em;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--diyarRengi);
+  text-align: left;
+}
+
+.diyarAdi::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--diyarRengi), transparent);
+  opacity: 0.45;
+}
+
+.diyarTaslari {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4em;
+}
+
+.bolumDugmesi {
+  aspect-ratio: 1.25 / 1;
+  border: none;
+  border-radius: 46% 54% 50% 50% / 58% 56% 44% 42%;
+  color: #3d3a40;
+  background:
+    radial-gradient(120% 90% at 68% 12%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(170deg, #f1ece4 0%, #d6cfc5 58%, #b3aba1 100%);
+  box-shadow:
+    0 5px 9px -5px rgba(52, 40, 56, 0.6),
+    inset 0 -3px 5px rgba(70, 56, 72, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.bolumDugmesi.bicim1 { border-radius: 54% 46% 48% 52% / 54% 60% 40% 46%; }
+.bolumDugmesi.bicim2 { border-radius: 50% 50% 54% 46% / 60% 52% 48% 40%; }
+.bolumDugmesi.bicim3 { border-radius: 44% 56% 46% 54% / 52% 58% 42% 48%; }
+
+.bolumDugmesi.bitti {
+  background:
+    radial-gradient(120% 90% at 68% 12%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(170deg, #e6efe0 0%, #bcd0b6 58%, #8fa98c 100%);
+}
+
+.bolumDugmesi.siradaki {
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px var(--diyarRengi),
+    0 6px 12px -5px rgba(52, 40, 56, 0.6),
+    inset 0 -3px 5px rgba(70, 56, 72, 0.22);
+  animation: siradakiNabiz 1800ms ease-in-out infinite;
+}
+
+@keyframes siradakiNabiz {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+
+.bolumDugmesi.kilitli {
+  opacity: 1;
+  background: linear-gradient(170deg, rgba(120, 112, 124, 0.28), rgba(90, 82, 96, 0.36));
+  box-shadow: inset 0 2px 5px rgba(50, 40, 56, 0.3), inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.bolumKilidi {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: rgba(70, 62, 78, 0.72);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bolumNo {
+  font-size: 1.05em;
+}
+
+.bolumYildizi {
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #9a6c1f;
+}
+
+.bolumDugmesi:not(.bitti) .bolumYildizi {
+  color: rgba(61, 58, 64, 0.62);
+  letter-spacing: 0;
+}
+
+.bolumOzeti {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  width: 100%;
+  margin: 0.15em 0 0;
+  padding: 0.5em 0.9em;
+  border-radius: 999px;
+  font-size: 0.74em;
+  line-height: 1.3;
+  color: var(--murekkepYumusak);
+  text-align: left;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(84, 112, 88, 0.14);
+}
+
+.bolumOzetYildizi {
+  font-size: 1.5em;
+  line-height: 1;
+  color: #c9973f;
+}
+
+.bolumOzeti .bolumToplami {
+  flex: none;
+  font-size: 1.15em;
+  color: var(--murekkep);
+}
+
+.bolumOzetMetni {
+  flex: 1;
+  padding-left: 0.6em;
+  border-left: 1px solid rgba(84, 112, 88, 0.22);
+}
+
+/* =====================================================================
+   Ayarlar: simgeli satırlar ve başlık süsü
+   ===================================================================== */
+.baslikSusu {
+  width: 4.6em;
+  height: 0.9em;
+  margin: -0.5em 0 0.2em;
+  background:
+    radial-gradient(circle at 50% 50%, #f2a9bf 0 0.2em, transparent 0.22em),
+    linear-gradient(90deg, transparent, rgba(169, 86, 106, 0.55) 30%, transparent 44%, transparent 56%, rgba(169, 86, 106, 0.55) 70%, transparent) center / 100% 1px no-repeat;
+}
+
+.ayarSatiri {
+  padding: 0.3em;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(247, 238, 224, 0.6));
+  box-shadow: 0 6px 14px -10px rgba(84, 62, 52, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+}
+
+.ayarSimgesi {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #8fb092, #55755b);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 8px -5px rgba(40, 60, 44, 0.9);
+}
+
+.ayarSimgesi svg {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ayarListesi .temaEtiketi {
+  width: 5.4em;
+  padding: 0 0.5em 0 0.3em;
+  font-size: 0.8em;
+  color: var(--murekkep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bolumDugmesi.siradaki {
+    animation: none;
+  }
+}
+
+
+/* =====================================================================
+   Üst bant · Ensō: kutu yok; skor gökyüzüne yazılır, katman fırçayla çizilmiş
+   bir halkanın içinde durur, kombo kırmızı bir mühürdür, denge göstergesi
+   yay biçiminde bir oluktur. Gökyüzü kararınca (alacakaranlık ve sonrası)
+   JS kaba "karanlikGok" ekler ve mürekkep açık renge döner.
+   ===================================================================== */
+.ensoBant {
+  --bantMurekkep: #2e2930;
+  --bantSoluk: rgba(46, 41, 48, 0.58);
+  --bantHale: rgba(255, 252, 246, 0.9);
+  display: block;
+  height: calc(14.4em + var(--guvenliUst));
+  color: var(--bantMurekkep);
+  transition: opacity var(--gecis), color 900ms ease;
+}
+
+#oyunKabi.karanlikGok .ensoBant {
+  --bantMurekkep: #fbf7f2;
+  --bantSoluk: rgba(251, 247, 242, 0.72);
+  --bantHale: rgba(20, 14, 40, 0.6);
+}
+
+/* Skor (sol) */
+.bantSkor {
+  position: absolute;
+  left: calc(1.2em + var(--guvenliSol));
+  top: calc(2.3em + var(--guvenliUst));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  text-shadow: 0 0 0.8em var(--bantHale), 0 0 0.2em var(--bantHale);
+}
+
+.bantEtiketi {
+  font-size: 0.6em;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--bantSoluk);
+}
+
+.bantSayi {
+  font-family: var(--yaziBaslik);
+  font-size: 1.55em;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ensō (orta) */
+.enso {
+  position: absolute;
+  left: 50%;
+  top: calc(0.5em + var(--guvenliUst));
+  width: 7em;
+  height: 7em;
+  transform: translateX(-50%);
+}
+
+.ensoHalkasi {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 0.5em var(--bantHale));
+}
+
+.ensoHalkasi path {
+  fill: none;
+  stroke: var(--bantMurekkep);
+  stroke-linecap: round;
+  transition: stroke 900ms ease;
+}
+
+.ensoIci {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 0 0.7em var(--bantHale);
+}
+
+.ensoSayi {
+  font-family: var(--yaziBaslik);
+  font-size: 1.65em;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ensoEtiketi {
+  margin-top: 0.3em;
+  font-size: 0.48em;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bantSoluk);
+}
+
+/* Kombo mührü: kombo 2 ve üzerinde dolar (JS "aktif" ekler) */
+#komboKutusu.komboMuhru {
+  position: absolute;
+  opacity: 1;
+  background: none;
+  right: calc(4.3em + var(--guvenliSag));
+  top: calc(2.3em + var(--guvenliUst));
+  display: grid;
+  grid-auto-flow: column;
+  place-items: center;
+  place-content: center;
+  width: 2.5em;
+  height: 2.5em;
+  border: 1.5px solid var(--bantSoluk);
+  border-radius: 0.3em;
+  font-family: var(--yaziBaslik);
+  font-size: 0.95em;
+  font-weight: 700;
+  color: var(--bantSoluk);
+  transform: rotate(-5deg);
+  transition: background-color 300ms ease, border-color 300ms ease, color 300ms ease, box-shadow 300ms ease;
+}
+
+#komboKutusu.komboMuhru .komboCarpi {
+  color: inherit;
+  font-size: 0.8em;
+}
+
+#komboKutusu.komboMuhru.aktif {
+  border-color: transparent;
+  color: #fff8f2;
+  background: var(--muhurKirmizi);
+  box-shadow: inset 0 0 0 0.14em rgba(255, 240, 230, 0.55), 0 0.3em 0.7em -0.3em rgba(120, 30, 20, 0.8);
+  animation: muhurBas 380ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+@keyframes muhurBas {
+  from { transform: rotate(-5deg) scale(1.35); }
+  to   { transform: rotate(-5deg) scale(1); }
+}
+
+/* Ayarlar (sağ üst) */
+.bantAyar {
+  position: absolute;
+  right: calc(0.7em + var(--guvenliSag));
+  top: calc(0.7em + var(--guvenliUst));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: var(--bantMurekkep);
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  filter: drop-shadow(0 0 0.4em var(--bantHale));
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.bantAyar svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.bantAyar:active {
+  transform: scale(0.92);
+}
+
+.bantAyar:focus-visible {
+  outline: 3px solid var(--adacayiDerin);
+  outline-offset: 2px;
+}
+
+/* Rüzgâr / özel taş etiketi: mürekkeple yazılmış, mührün altında */
+#ruzgarEtiketi {
+  position: absolute;
+  top: calc(5.4em + var(--guvenliUst));
+  right: calc(1.1em + var(--guvenliSag));
+  max-width: 45%;
+  padding: 0;
+  border: none;
+  font-family: var(--yaziBaslik);
+  font-size: 0.86em;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--bantMurekkep);
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 0 0.8em var(--bantHale), 0 0 0.2em var(--bantHale);
+  white-space: nowrap;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Denge göstergesi: yay biçiminde oluk, üstünde kayan çakıl taşı */
+.ensoBant .dengeAlani {
+  position: absolute;
+  left: 50%;
+  top: calc(10.3em + var(--guvenliUst));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55em;
+  width: 176px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.ensoBant #dengeGostergesi {
+  position: relative;
+  width: 176px;
+  height: 28px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.ensoBant #dengeGostergesi::before {
+  content: none;
+}
+
+.dengeYayi {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 0.3em var(--bantHale));
+}
+
+.dengeYayi path {
+  fill: none;
+  stroke: var(--bantMurekkep);
+  stroke-linecap: round;
+  transition: stroke 300ms ease;
+}
+
+.dengeOlugu {
+  stroke-width: 1.3;
+  opacity: 0.55;
+}
+
+.dengeMerkezi {
+  stroke-width: 1.3;
+  opacity: 0.8;
+}
+
+.ensoBant #dengeImleci {
+  top: 0;
+  left: 0;
+  width: 17px;
+  height: 14px;
+  border: none;
+  border-radius: 48% 52% 50% 50% / 56% 58% 42% 44%;
+  background:
+    radial-gradient(80% 60% at 64% 18%, #ffffff, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(165deg, #eef2ea 0%, #b6c6b1 55%, #74896f 100%);
+  box-shadow: 0 3px 5px -1px rgba(40, 30, 30, 0.55);
+  transform: none;
+  offset-path: path("M 0 4 Q 88 30 176 4");
+  offset-rotate: 0deg;
+  offset-distance: calc(50% + var(--egim, 0) * 50%);
+  transition: offset-distance 90ms linear, background 300ms ease;
+  will-change: offset-distance;
+}
+
+.ensoBant #dengeGostergesi.tehlike .dengeOlugu {
+  stroke: var(--muhurKirmizi);
+  opacity: 0.9;
+}
+
+.ensoBant #dengeGostergesi.tehlike #dengeImleci {
+  background:
+    radial-gradient(80% 60% at 64% 18%, #ffffff, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(165deg, #f8d5cf 0%, #de8378 55%, var(--muhurKirmizi) 100%);
+  box-shadow: 0 0 0 4px rgba(194, 70, 60, 0.2), 0 3px 5px -1px rgba(40, 30, 30, 0.55);
+}
+
+/* Mod etiketi: yayın altında ince italik yazı */
+.ensoBant .modEtiketi {
+  max-width: 19em;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  font-family: var(--yaziBaslik);
+  font-size: 0.8em;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--bantSoluk);
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 0 0.8em var(--bantHale), 0 0 0.2em var(--bantHale);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #komboKutusu.komboMuhru.aktif {
+    animation: none;
+  }
+}
+
+
+/* =====================================================================
+   Durum işaretleri (rüzgâr, ağır, kaygan, geniş taş): mührün altında,
+   sağa yaslı. Her biri mürekkep halkalı bir simge ve italik adı;
+   gelirken halka bir mühür gibi basılır, rüzgâr çizgileri akar.
+   ===================================================================== */
+.ensoBant #ruzgarEtiketi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4em;
+  top: calc(5.2em + var(--guvenliUst));
+  right: calc(0.9em + var(--guvenliSag));
+  max-width: none;
+  font-size: 1em;
+  font-style: normal;
+  font-weight: 400;
+  text-shadow: none;
+  animation: none;
+}
+
+.ensoBant #ruzgarEtiketi.gizli {
+  display: none;
+}
+
+.durumIsareti {
+  --durumRengi: var(--bantMurekkep);
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  animation: durumGelir 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.durum-agir   { --durumRengi: #8a6a2c; }
+.durum-kaygan { --durumRengi: #2f6f9a; }
+.durum-genis  { --durumRengi: #6d5a48; }
+.durum-ruzgar { --durumRengi: #3f5684; }
+
+#oyunKabi.karanlikGok .durumIsareti { --durumRengi: var(--bantMurekkep); }
+#oyunKabi.karanlikGok .durum-agir   { --durumRengi: #f1cf86; }
+#oyunKabi.karanlikGok .durum-kaygan { --durumRengi: #a9dcff; }
+#oyunKabi.karanlikGok .durum-ruzgar { --durumRengi: #c6d6ff; }
+
+.durumHalkasi {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 50%;
+  color: var(--durumRengi);
+  background: radial-gradient(circle, var(--bantHale) 0%, rgba(255, 255, 255, 0) 72%);
+}
+
+/* Fırçayla çizilmiş gibi, bir yerinden açık halka */
+.durumHalkasi::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.6px solid currentColor;
+  border-top-color: transparent;
+  transform: rotate(32deg);
+  opacity: 0.85;
+}
+
+.durumHalkasi svg {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.25em var(--bantHale));
+}
+
+.durum-agir .durumHalkasi svg .altin {
+  stroke: #d4a640;
+}
+
+.durumAdi {
+  font-family: var(--yaziBaslik);
+  font-size: 0.84em;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--durumRengi);
+  text-shadow: 0 0 0.8em var(--bantHale), 0 0 0.2em var(--bantHale);
+  white-space: nowrap;
+}
+
+.durumYazisi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+}
+
+.solaDogru .durumYazisi {
+  align-items: flex-start;
+}
+
+.durumAlti {
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--durumRengi);
+  opacity: 0.85;
+  text-shadow: 0 0 0.8em var(--bantHale), 0 0 0.2em var(--bantHale);
+  white-space: nowrap;
+}
+
+/* Rüzgâr: esme yönünde ardışık yanan oklar; şiddet arttıkça hem sayı hem hız artar */
+.ruzgarOklari {
+  display: flex;
+  align-items: center;
+  font-family: var(--yaziBaslik);
+  font-size: 1.35em;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--durumRengi);
+  text-shadow: 0 0 0.6em var(--bantHale);
+}
+
+.ruzgarOklari i {
+  font-style: normal;
+  margin: 0 -0.04em;
+  opacity: 0.16;
+}
+
+.ruzgarOklari i.dolu {
+  animation: okAkar var(--ruzgarHizi, 1.2s) ease-in-out infinite;
+}
+
+.ruzgarOklari i.dolu:nth-child(2) { animation-delay: calc(var(--ruzgarHizi, 1.2s) * 0.18); }
+.ruzgarOklari i.dolu:nth-child(3) { animation-delay: calc(var(--ruzgarHizi, 1.2s) * 0.36); }
+
+/* Sola eserken akış sağdan sola: gecikme sırası ters çevrilir */
+.solaDogru .ruzgarOklari i.dolu:nth-child(1) { animation-delay: calc(var(--ruzgarHizi, 1.2s) * 0.36); }
+.solaDogru .ruzgarOklari i.dolu:nth-child(3) { animation-delay: 0s; }
+.solaDogru .ruzgarOklari { flex-direction: row-reverse; }
+
+@keyframes okAkar {
+  0%, 100% { opacity: 0.35; transform: translateX(0); }
+  40%      { opacity: 1; transform: translateX(0.12em); }
+}
+
+.solaDogru .ruzgarOklari i.dolu {
+  animation-name: okAkarSol;
+}
+
+@keyframes okAkarSol {
+  0%, 100% { opacity: 0.35; transform: translateX(0); }
+  40%      { opacity: 1; transform: translateX(-0.12em); }
+}
+
+.durum-ruzgar.guc1 { --ruzgarHizi: 1.6s; }
+.durum-ruzgar.guc2 { --ruzgarHizi: 1.05s; }
+.durum-ruzgar.guc3 { --ruzgarHizi: 0.6s; }
+
+/* Sert rüzgârda halka mühür kırmızısıyla uyarır */
+.durum-ruzgar.guc3 { --durumRengi: var(--muhurKirmizi); }
+#oyunKabi.karanlikGok .durum-ruzgar.guc3 { --durumRengi: #ffb4a8; }
+
+/* Sola esen rüzgârda ok simgesi aynalanır */
+.durum-ruzgar.solaDogru .durumHalkasi svg {
+  transform: scaleX(-1);
+}
+
+/* Ok simgesindeki kısa çizgiler esme hızında akar */
+.durum-ruzgar .durumHalkasi svg .akis {
+  stroke-dasharray: 3 3;
+  animation: ruzgarAkar var(--ruzgarHizi, 1.2s) linear infinite;
+}
+
+@keyframes ruzgarAkar {
+  to { stroke-dashoffset: -12; }
+}
+
+@keyframes durumGelir {
+  0%   { opacity: 0; transform: translateX(0.6em) scale(0.7); }
+  30%  { opacity: 1; transform: translateX(0) scale(1.35); }
+  55%  { transform: scale(0.95); }
+  75%  { transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .durumIsareti,
+  .ruzgarOklari i.dolu,
+  .durum-ruzgar .durumHalkasi svg .akis {
     animation: none;
   }
 }
