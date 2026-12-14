@@ -54,6 +54,7 @@
     DEPO_GUNLUK: 'dengeKulesi.gunlukGecmis',
     DEPO_IPUCU: 'dengeKulesi.gorulenIpuclari',
     DEPO_TEMA: 'dengeKulesi.gorselTema',
+    DEPO_SON_SOZLER: 'dengeKulesi.sonSozler',
     DEPO_TITRESIM: 'dengeKulesi.titresimKapali',
     DEPO_ARCADE: 'dengeKulesi.arcade',
     OZEL_TAS_BASLANGICI: 3,     // ilk taşlar her zaman sıradan
@@ -63,18 +64,94 @@
     SITE_ADRESI: 'https://ashn61.github.io/bonsaiStack/'
   };
 
-  const ZEN_SOZLERI = [
-    'Denge, düşmemek değil; her taşta yeniden merkezini bulmaktır.',
-    'Acele eden taş düşer, bekleyen taş kule olur.',
-    'Dağ, rüzgâra direnmez; yalnızca yerinde durur.',
-    'Sessizlik, en yüksek kulenin temelidir.',
-    'Bir taş, bir nefes. Gerisi kendiliğinden gelir.',
-    'Kusursuzluk bir an sürer; huzur ise o anı fark etmektir.',
-    'Nehir taşı yontar, sabır insanı.',
-    'En ağır taş bile doğru yerde tüy kadar hafiftir.',
-    'Yükselmek için önce durmayı öğren.',
-    'Düşen taş bir son değil, yeni bir başlangıcın sesidir.'
-  ];
+  // Kartpostal sözleri. "genel" her zaman uygundur; diğerleri oyunun nasıl bittiğine göre
+  // öne çıkar (bkz. kartpostalSozuSec). Son gösterilenler bir süre tekrar edilmez.
+  const ZEN_SOZLERI = {
+    genel: [
+      'Denge, düşmemek değil; her taşta yeniden merkezini bulmaktır.',
+      'Acele eden taş düşer, bekleyen taş kule olur.',
+      'Dağ, rüzgâra direnmez; yalnızca yerinde durur.',
+      'Sessizlik, en yüksek kulenin temelidir.',
+      'Bir taş, bir nefes. Gerisi kendiliğinden gelir.',
+      'Kusursuzluk bir an sürer; huzur ise o anı fark etmektir.',
+      'Nehir taşı yontar, sabır insanı.',
+      'En ağır taş bile doğru yerde tüy kadar hafiftir.',
+      'Yükselmek için önce durmayı öğren.',
+      'Her taş, bir öncekine duyulan güvendir.',
+      'Merkez dışarıda aranmaz; taşın içindedir.',
+      'Yavaş el, sağlam kule.',
+      'Bırakmayı bilen, tutmayı da bilir.',
+      'Rüzgâr geçer, taş kalır.',
+      'Bugünün taşı, yarının gölgesidir.',
+      'Su yolunu zorlamaz, yine de denize varır.',
+      'Göz ölçer, kalp tartar, el bırakır.',
+      'Küçük taş, büyük kulenin sırrını taşır.',
+      'Dengeyi bulmak bir an, korumak bir ömür.',
+      'Taşın sesi yoktur; dengesi konuşur.',
+      'Sabah sisi gibi sakin ol; görünmeden her yeri sar.',
+      'Ağaç acele etmez, ama hep büyür.',
+      'Ne fazla sağa, ne fazla sola: yol ortadadır.',
+      'Elindeki taşı değil, altındakini düşün.',
+      'Sükûnet, gürültünün yokluğu değil; içindeki merkezdir.',
+      'Bir kule, bin küçük kararın toplamıdır.',
+      'Doğru an beklenmez; fark edilir.',
+      'Yosun bile taşa sabırla tutunur.',
+      'Gökyüzüne bakan, ayağının altını unutmamalı.',
+      'Hafif dokun; dünya zaten yeterince ağır.',
+      'Her nefes, yeni bir merkez.',
+      'Taşlar konuşmaz ama hepsi bir şey anlatır.',
+      'Kendi ritmini bul; kule ona uyar.',
+      'Sakin göl, gökyüzünü en net yansıtır.',
+      'Zirve bir yer değil, bir duruştur.'
+    ],
+    yikim: [
+      'Düşen taş bir son değil, yeni bir başlangıcın sesidir.',
+      'Yıkılan kule, bir sonrakinin temelini öğretir.',
+      'Rüzgâr kuleyi alır, öğrendiklerini alamaz.',
+      'Düşmek de dengenin bir parçasıdır.',
+      'Taşlar dağıldı; sabır yerinde duruyor.',
+      'Kırılan an, yeniden başlamanın en saf hâlidir.',
+      'Her çöküş, toprağa bırakılmış bir tohumdur.',
+      'Kule düştü; sen hâlâ ayaktasın.',
+      'Dağılan taşlar, yeni bir yolun haritasıdır.',
+      'Dalga kumdan kaleyi siler, kumsal yine güzeldir.',
+      'Bitmeyen şey yoktur; yeniden başlamayan da yoktur.',
+      'Düşüşün sesi, sessizliğin değerini hatırlatır.'
+    ],
+    tamam: [
+      'Ne zaman duracağını bilmek de bir ustalıktır.',
+      'Tamamlanan her kule, sessiz bir teşekkürdür.',
+      'Yeterli olanı görmek, fazlasını istemekten değerlidir.',
+      'Son taşı koyan el, ilk taşı da hatırlar.',
+      'Kule ayakta; şimdi sadece seyret.',
+      'Bırakılan iz, düşmeden durabilen dengedir.',
+      'Tamam demek de bir cesarettir.',
+      'Bu an, tam olarak olması gerektiği gibi.'
+    ],
+    kombo: [
+      'Akışa giren el, artık düşünmez.',
+      'Kusursuzluk tekrar edildiğinde ritme dönüşür.',
+      'Merkezi bir kez bulan, yolunu kaybetmez.',
+      'Her kusursuz taş, bir sonrakine fısıldar.',
+      'Ritim bulununca kule kendini dizer.',
+      'Arka arkaya gelen sükûnet, ustalığın adıdır.'
+    ],
+    yuksek: [
+      'Bulutlara uzanan kule, toprağa en sıkı tutunandır.',
+      'Yükseldikçe sessizleşir dünya.',
+      'Zirvede rüzgâr sert eser; kök derinde olmalı.',
+      'Bu yükseklikten bakınca her taş küçük ve değerli.',
+      'Gökyüzü uzak değil; taş taş yaklaşılır.',
+      'Yüksek kule, alçakgönüllü taşlarla kurulur.'
+    ],
+    gece: [
+      'Karanlıkta da denge bulunur; yeter ki sakin kal.',
+      'Kuzey ışıkları, sabırla bekleyenlere görünür.',
+      'Gece en sessiz öğretmendir.',
+      'Yıldızlar da bir dengenin içinde döner.',
+      'Alacakaranlıkta gölgeler uzar, kule yine dimdik.'
+    ]
+  };
 
   const TAS_PALETLERI = [
     { acik: '#ddd8d0', orta: '#b5afa6', koyu: '#8b857d', benek: '#6f6a63' }, // sıcak gri
@@ -4249,6 +4326,27 @@
       this.kartpostalaGec();
     }
 
+    /**
+     * Kartpostal sözü: yarı yarıya oyunun hikâyesine uyan bir kümeden (yıkım, tamamlanan kule,
+     * uzun kombo, yükseklik, gece gökyüzü), kalanı genel sözlerden. Son 12 söz tekrar edilmez.
+     */
+    kartpostalSozuSec(yikildi, kalan) {
+      const kumeler = [yikildi ? 'yikim' : 'tamam'];
+      if (this.enUzunKombo >= 5) kumeler.push('kombo');
+      if (Math.max(this.enYuksekKatman, kalan) >= 15) kumeler.push('yuksek');
+      if (this.enUzunKombo >= 6 || (this.bolum && this.bolum.temaTabani >= 6)) kumeler.push('gece');
+      const kume = Math.random() < 0.5
+        ? kumeler[Math.floor(Math.random() * kumeler.length)]
+        : 'genel';
+      const sonlar = Depo.okuJson(AYAR.DEPO_SON_SOZLER, []);
+      let adaylar = ZEN_SOZLERI[kume].filter(function (s) { return sonlar.indexOf(s) < 0; });
+      if (!adaylar.length) adaylar = ZEN_SOZLERI[kume];
+      const soz = adaylar[Math.floor(Math.random() * adaylar.length)];
+      sonlar.push(soz);
+      Depo.yazJson(AYAR.DEPO_SON_SOZLER, sonlar.slice(-12));
+      return soz;
+    }
+
     kartpostalaGec() {
       if (this.durum === 'kartpostal' || this.durum === 'menu' || this.durum === 'canlanma') return;
       const o = this.ogeler;
@@ -4265,7 +4363,7 @@
         katman: Math.max(this.enYuksekKatman, kalan),
         skor: this.skor,
         modEtiketi: this.modEtiketiMetni(),
-        soz: ZEN_SOZLERI[Math.floor(Math.random() * ZEN_SOZLERI.length)], // kozmetik seçim
+        soz: this.kartpostalSozuSec(this.durum === 'bitti', kalan), // kozmetik seçim
         // Günlük modda tohum UTC tarihidir; kartpostal da aynı günü göstersin
         tarih: this.mod === 'gunluk'
           ? tarih.getUTCDate() + ' ' + aylar[tarih.getUTCMonth()] + ' ' + tarih.getUTCFullYear()
