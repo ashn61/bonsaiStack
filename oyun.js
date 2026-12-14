@@ -48,8 +48,9 @@
     GORSEL_COZUNURLUK: 3,       // taş görseli önbellek ölçeği
     DEPO_EN_IYI: 'dengeKulesi.enIyiSkor',
     DEPO_SES: 'dengeKulesi.sesKapali',
-    DEPO_GOREV: 'dengeKulesi.gorevler',
-    DEPO_GOREV_TOPLAMI: 'dengeKulesi.tamamlananGorev',
+    DEPO_GOREV_TOPLAMI: 'dengeKulesi.tamamlananGorev',   // eski günlük görevler: açtığı paletler açık kalır
+    DEPO_ROZET: 'dengeKulesi.rozetler',
+    DEPO_KARTPOSTAL_SAYISI: 'dengeKulesi.kartpostalSayisi',
     DEPO_PALET: 'dengeKulesi.paletSeti',
     DEPO_GUNLUK: 'dengeKulesi.gunlukGecmis',
     DEPO_IPUCU: 'dengeKulesi.gorulenIpuclari',
@@ -163,7 +164,7 @@
   ];
 
   // Açılabilir taş paletleri: her set 6 renk içerir (PRNG'nin seçtiği sıra değişmez,
-  // yani palet yalnızca görünümü etkiler). esik: gereken toplam tamamlanmış görev.
+  // yani palet yalnızca görünümü etkiler). esik: gereken rozet sayısı.
   const PALET_SETLERI = [
     { kimlik: 'nehir', ad: 'Nehir', esik: 0, paletler: TAS_PALETLERI },
     { kimlik: 'yesim', ad: 'Yeşim', esik: 2, paletler: [
@@ -200,13 +201,87 @@
     genis: { ad: 'Geniş taş', bilgi: 'Yassı ve geniş bir levha. Üstüne gelecek taşlar için sağlam bir zemin olur.', yogunluk: 1, surtunme: 1, palet: null }
   };
 
-  // Günün görevleri bu havuzdan, günün tohumuyla seçilir
-  const GOREV_HAVUZU = [
-    { tur: 'katman', seviyeler: [10, 14, 18], metin: function (n) { return n + ' katmana ulaş'; } },
-    { tur: 'kombo', seviyeler: [3, 5, 7], metin: function (n) { return 'x' + n + ' komboya ulaş'; } },
-    { tur: 'kusursuz', seviyeler: [5, 8, 11], metin: function (n) { return 'Tek oyunda ' + n + ' kusursuz bırakış'; } },
-    { tur: 'skor', seviyeler: [300, 500, 800], metin: function (n) { return n + ' puan topla'; } },
-    { tur: 'ozel', seviyeler: [2, 3, 4], metin: function (n) { return 'Tek oyunda ' + n + ' özel taş yerleştir'; } }
+  // Her 10 katmanda bir mevsim geçer; 40 katmanda döngü başa döner
+  const MEVSIM_ARALIGI = 10;
+  // Düşen yaprak renkleri: ilkbahar sakura, yaz taze yeşil, sonbahar bakır (kış: kar, ayrı çizilir)
+  // Sahnenin anlık mevsim ağırlıkları (ArkaPlan her karede günceller): renkler bununla kaydırılır
+  let mevsimAgirliklari = [1, 0, 0, 0];
+
+  // Her öğe türü için yaz/sonbahar/kış hedef rengi ve karışım gücü (ilkbahar: özgün renk)
+  const MEVSIM_BOYALARI = {
+    yosun: [['#3f8a32', 0.35], ['#b8743a', 0.62], ['#e4ecf2', 0.6]],
+    dag:   [['#8fae84', 0.28], ['#c4866c', 0.32], ['#e8edf6', 0.48]],
+    cam:   [['#4f7a48', 0.45], ['#9a5a3c', 0.45], ['#dfe7f2', 0.55]]
+  };
+
+  /** Bir rengi o anki mevsime doğru kaydırır (geçişte ağırlıklarla yumuşakça). */
+  function mevsimeBoya(hex, tur) {
+    const boyalar = MEVSIM_BOYALARI[tur];
+    let renk = hex;
+    for (let i = 1; i < 4; i++) {
+      const a = mevsimAgirliklari[i];
+      if (a > 0.005) renk = hexKaristir(renk, boyalar[i - 1][0], boyalar[i - 1][1] * a);
+    }
+    return renk;
+  }
+
+  const MEVSIM_CICEK_RENKLERI = [
+    ['#e9799f', '#ffc4d6', '#ffb1c8', '#fff1f5'],
+    ['#e6b2c0', '#fff6ee', '#fde6ea', '#ffffff'],
+    ['#c4572e', '#f0a05a', '#e58447', '#ffe3c2'],
+    ['#b9c7dc', '#ffffff', '#eef3fb', '#ffffff']
+  ];
+  const MEVSIM_YAPRAK_RENKLERI = [
+    ['#ffd3e0', '#ffb7cd', '#ffb7cd'],
+    ['#a9cf8f', '#86b874', '#c3dd9f'],
+    ['#e8873c', '#c95b33', '#e9b44c'],
+    ['#ffffff', '#ffffff', '#ffffff']
+  ];
+  const MEVSIMLER = [
+    { ad: 'İlkbahar', alt: 'çiçekler açtı' },
+    { ad: 'Yaz', alt: 'güneş tepede' },
+    { ad: 'Sonbahar', alt: 'yapraklar dökülüyor' },
+    { ad: 'Kış', alt: 'ilk kar düştü' }
+  ];
+
+  // Başarım rozetleri. kosul, oyunun anlık durumuyla çağrılır (bkz. Oyun.rozetDurumu).
+  // tur rozetin rengini belirler: mevsim, kombo, beceri, yolculuk.
+  const ROZETLER = [
+    { kimlik: 'ilkTas', ad: 'İlk Taş', aciklama: 'İlk taşını yerleştir.', tur: 'mevsim', simge: 'rozet-cicek', kosul: function (d) { return d.katman >= 1; } },
+    { kimlik: 'yaz', ad: 'Yaz Geldi', aciklama: '10 katmana ulaşıp yaza gir.', tur: 'mevsim', simge: 'rozet-gunes', kosul: function (d) { return d.katman >= 10; } },
+    { kimlik: 'hazan', ad: 'Hazan', aciklama: '20 katmana ulaşıp sonbahara gir.', tur: 'mevsim', simge: 'rozet-yaprak', kosul: function (d) { return d.katman >= 20; } },
+    { kimlik: 'ilkKar', ad: 'İlk Kar', aciklama: '30 katmana ulaşıp kışa gir.', tur: 'mevsim', simge: 'rozet-kar', kosul: function (d) { return d.katman >= 30; } },
+    { kimlik: 'birYil', ad: 'Bir Yıl', aciklama: '40 katmanla dört mevsimi tamamla.', tur: 'mevsim', simge: 'rozet-dongu', kosul: function (d) { return d.katman >= 40; } },
+    { kimlik: 'altinSaat', ad: 'Altın Saat', aciklama: '×3 komboya ulaş.', tur: 'kombo', simge: 'rozet-kombo', kosul: function (d) { return d.kombo >= 3; } },
+    { kimlik: 'alacakaranlik', ad: 'Alacakaranlık', aciklama: '×6 komboya ulaş.', tur: 'kombo', simge: 'rozet-kombo', kosul: function (d) { return d.kombo >= 6; } },
+    { kimlik: 'kuzeyIsiklari', ad: 'Kuzey Işıkları', aciklama: '×9 komboya ulaş.', tur: 'kombo', simge: 'rozet-kombo', kosul: function (d) { return d.kombo >= 9; } },
+    { kimlik: 'sakinEl', ad: 'Sakin El', aciklama: 'Tek oyunda 10 kusursuz bırakış yap.', tur: 'beceri', simge: 'rozet-enso', kosul: function (d) { return d.kusursuz >= 10; } },
+    { kimlik: 'cevik', ad: 'Çevik', aciklama: 'Tek oyunda 150 hız puanı topla.', tur: 'beceri', simge: 'rozet-simsek', kosul: function (d) { return d.hiz >= 150; } },
+    { kimlik: 'tasUstasi', ad: 'Taş Ustası', aciklama: 'Tek oyunda 4 özel taş yerleştir.', tur: 'beceri', simge: 'simge-zen', kosul: function (d) { return d.ozel >= 4; } },
+    { kimlik: 'firtina', ad: 'Fırtınada Sükûnet', aciklama: 'Sert rüzgârda kusursuz bırakış yap.', tur: 'beceri', simge: 'durum-ruzgar', kosul: function (d) { return d.sertKusursuz; } },
+    { kimlik: 'binPuan', ad: 'Bin Puan', aciklama: 'Tek oyunda 1000 puana ulaş.', tur: 'beceri', simge: 'rozet-yildiz', kosul: function (d) { return d.skor >= 1000; } },
+    { kimlik: 'gununTasi', ad: 'Günün Taşı', aciklama: 'Bir günlük meydan okumayı bitir.', tur: 'yolculuk', simge: 'simge-gunluk', kosul: function (d) { return d.gunlukBitti; } },
+    { kimlik: 'diyarGezgini', ad: 'Diyar Gezgini', aciklama: "Arcade'de ilk 5 bölümü geç.", tur: 'yolculuk', simge: 'simge-arcade', kosul: function (d) { return d.arcadeBolum >= 5; } },
+    { kimlik: 'yildizToplayici', ad: 'Yıldız Toplayıcı', aciklama: "Arcade'de 30 yıldız topla.", tur: 'yolculuk', simge: 'rozet-yildiz', kosul: function (d) { return d.arcadeYildiz >= 30; } },
+    { kimlik: 'zirve', ad: 'Zirve', aciklama: "Arcade'in 20 bölümünü de bitir.", tur: 'yolculuk', simge: 'simge-kuleBayrak', kosul: function (d) { return d.arcadeBolum >= 20; } },
+    { kimlik: 'ani', ad: 'Anı', aciklama: 'İlk kartpostalını indir ya da paylaş.', tur: 'yolculuk', simge: 'simge-kartpostal', kosul: function (d) { return d.kartpostal; } },
+    { kimlik: 'bulutSiniri', ad: 'Bulut Sınırı', aciklama: '50 katmana ulaş.', tur: 'mevsim', simge: 'rozet-bulut', kosul: function (d) { return d.katman >= 50; } },
+    { kimlik: 'ikinciBahar', ad: 'İkinci Bahar', aciklama: '40 katmanı geçip ikinci ilkbahara gir.', tur: 'mevsim', simge: 'rozet-cicek', kosul: function (d) { return d.katman >= 41; } },
+    { kimlik: 'ustalik', ad: 'Ustalık', aciklama: '×12 komboya ulaş.', tur: 'kombo', simge: 'rozet-kombo', kosul: function (d) { return d.kombo >= 12; } },
+    { kimlik: 'sonsuzAkis', ad: 'Sonsuz Akış', aciklama: '×15 komboya ulaş.', tur: 'kombo', simge: 'rozet-dongu', kosul: function (d) { return d.kombo >= 15; } },
+    { kimlik: 'kusursuzBaslangic', ad: 'Kusursuz Başlangıç', aciklama: 'İlk 5 taşın hepsini kusursuz bırak.', tur: 'kombo', simge: 'rozet-enso', kosul: function (d) { return d.ilkBesKusursuz; } },
+    { kimlik: 'derinNefes', ad: 'Derin Nefes', aciklama: 'Tek oyunda 20 kusursuz bırakış yap.', tur: 'beceri', simge: 'rozet-enso', kosul: function (d) { return d.kusursuz >= 20; } },
+    { kimlik: 'yildirim', ad: 'Yıldırım', aciklama: 'Tek oyunda 300 hız puanı topla.', tur: 'beceri', simge: 'rozet-simsek', kosul: function (d) { return d.hiz >= 300; } },
+    { kimlik: 'ikiBucukBin', ad: 'Yüksek Puan', aciklama: 'Tek oyunda 2500 puana ulaş.', tur: 'beceri', simge: 'rozet-yildiz', kosul: function (d) { return d.skor >= 2500; } },
+    { kimlik: 'buzUstasi', ad: 'Buz Ustası', aciklama: 'Tek oyunda 3 kaygan taş yerleştir.', tur: 'beceri', simge: 'durum-kaygan', kosul: function (d) { return d.kaygan >= 3; } },
+    { kimlik: 'agirYuk', ad: 'Ağır Yük', aciklama: 'Tek oyunda 3 ağır taş yerleştir.', tur: 'beceri', simge: 'durum-agir', kosul: function (d) { return d.agir >= 3; } },
+    { kimlik: 'ruzgarlaDans', ad: 'Rüzgârla Dans', aciklama: 'Tek oyunda rüzgârda 10 taş yerleştir.', tur: 'beceri', simge: 'durum-ruzgar', kosul: function (d) { return d.ruzgarliTas >= 10; } },
+    { kimlik: 'dirilenDenge', ad: 'Dirilen Denge', aciklama: 'Dengeyi yeniden kurduktan sonra 15 katmana ulaş.', tur: 'beceri', simge: 'simge-canlan', kosul: function (d) { return d.canlanma && d.katman >= 15; } },
+    { kimlik: 'sabir', ad: 'Sabır', aciklama: 'En az 15 katmanlı bir kuleyi kendin tamamla.', tur: 'yolculuk', simge: 'simge-tamamla', kosul: function (d) { return d.tamamlandi && d.katman >= 15; } },
+    { kimlik: 'ucGun', ad: 'Üç Gün', aciklama: '3 farklı günde günlük meydan okumayı bitir.', tur: 'yolculuk', simge: 'rozet-takvim', kosul: function (d) { return d.gunlukGun >= 3; } },
+    { kimlik: 'haftalikRitim', ad: 'Haftalık Ritim', aciklama: '7 farklı günde günlük meydan okumayı bitir.', tur: 'yolculuk', simge: 'rozet-takvim', kosul: function (d) { return d.gunlukGun >= 7; } },
+    { kimlik: 'kusursuzYolculuk', ad: 'Kusursuz Yolculuk', aciklama: "Arcade'de 60 yıldızın hepsini topla.", tur: 'yolculuk', simge: 'rozet-yildiz', kosul: function (d) { return d.arcadeYildiz >= 60; } },
+    { kimlik: 'album', ad: 'Albüm', aciklama: '10 kartpostal indir ya da paylaş.', tur: 'yolculuk', simge: 'simge-kartpostal', kosul: function (d) { return d.kartpostalSayisi >= 10; } }
   ];
 
   // ------------------------------------------------------------------------
@@ -910,6 +985,33 @@
       return r * 0.32 + Math.sin(zaman * (0.004 + s * 0.006) + tohum * 6.28) * (0.025 + s * 0.12);
     }
 
+    /** Taşın üst yüzeyine yumuşak kenarlı kar örtüsü. */
+    static karCiz(ctx, tas, saydamlik) {
+      const p = tas.govde.position;
+      const g = tas.tanim.genislik;
+      const h = tas.tanim.yukseklik;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(tas.govde.angle);
+      ctx.globalAlpha = saydamlik * 0.92;
+      ctx.fillStyle = '#fbfdff';
+      ctx.beginPath();
+      ctx.moveTo(-g * 0.4, -h / 2 + 2.5);
+      ctx.quadraticCurveTo(-g * 0.36, -h / 2 - 3.2, -g * 0.15, -h / 2 - 2.6);
+      ctx.quadraticCurveTo(0, -h / 2 - 4, g * 0.18, -h / 2 - 2.8);
+      ctx.quadraticCurveTo(g * 0.38, -h / 2 - 3, g * 0.41, -h / 2 + 2.2);
+      // Alt kenar: yer yer sarkan dalgalı çizgi
+      ctx.quadraticCurveTo(g * 0.28, -h / 2 + 4.2, g * 0.16, -h / 2 + 2);
+      ctx.quadraticCurveTo(g * 0.05, -h / 2 + 5, -g * 0.08, -h / 2 + 2.4);
+      ctx.quadraticCurveTo(-g * 0.24, -h / 2 + 4.6, -g * 0.4, -h / 2 + 2.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = saydamlik * 0.35;
+      ctx.fillStyle = '#c9d8ee';
+      ctx.fillRect(-g * 0.36, -h / 2 + 1.6, g * 0.72, 0.9);
+      ctx.restore();
+    }
+
     static susCiz(ctx, tas, zaman) {
       if (tas.sus === null || tas.sus === undefined) return;
       const buyume = yumusakGecis((zaman - tas.susZamani) / 650);
@@ -933,10 +1035,12 @@
         ctx.beginPath();
         ctx.ellipse(0, -yaricap * 0.62, yaricap * 0.46, yaricap * 0.62, 0, 0, Math.PI * 2);
         const tac = ctx.createLinearGradient(0, 0, 0, -yaricap * 1.24);
-        tac.addColorStop(0, '#e9799f');
-        tac.addColorStop(0.45, i % 2 === 0 ? '#ffc4d6' : '#ffb1c8');
-        tac.addColorStop(1, '#fff1f5');
-        ctx.fillStyle = gorselTema === 'sade' ? (i % 2 === 0 ? '#ffc4d6' : '#ffb1c8') : tac;
+        // Çiçek rengi mevsime uyar: ilkbahar pembe, yaz beyaz-krem, sonbahar bakır, kış beyaz
+        const renk = MEVSIM_CICEK_RENKLERI[TasCizici.mevsim || 0];
+        tac.addColorStop(0, renk[0]);
+        tac.addColorStop(0.45, i % 2 === 0 ? renk[1] : renk[2]);
+        tac.addColorStop(1, renk[3]);
+        ctx.fillStyle = gorselTema === 'sade' ? (i % 2 === 0 ? renk[1] : renk[2]) : tac;
         ctx.fill();
       }
       ctx.beginPath();
@@ -983,6 +1087,7 @@
     /** Tek yosun öbeği: üstü ışık alan, altı gölgede kalan küçük bir yastık. */
     static yosunObegi(ctx, x, y, rx, ry, renk) {
       if (rx <= 0.05 || ry <= 0.05) return;
+      renk = mevsimeBoya(renk, 'yosun');   // yazın koyu yeşil, sonbaharda pas, kışın kırağı
       if (gorselTema === 'sade') {
         ctx.beginPath();
         ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
@@ -1019,8 +1124,8 @@
         const yaricap = (2.6 - i * 0.4) * buyume;
         TasCizici.yosunObegi(ctx, yon * (yariG - 2.5 - t[i] * 1.5), -yariY + 4 + i * 3.6, yaricap, yaricap * 1.15, yesiller[(i + 1) % yesiller.length]);
       }
-      // Açık renk parıltı noktaları
-      ctx.fillStyle = 'rgba(214, 240, 170, 0.75)';
+      // Açık renk parıltı noktaları (kışın kırağı gibi beyaz)
+      ctx.fillStyle = mevsimAgirliklari[3] > 0.5 ? 'rgba(255, 255, 255, 0.9)' : 'rgba(214, 240, 170, 0.75)';
       for (let i = 0; i < 5; i++) {
         ctx.beginPath();
         ctx.arc(yon * (yariG - 7 - t[(i + 5) % 10] * tanim.genislik * 0.45), -yariY + 0.6 + t[i] * 1.2, 0.8 * buyume, 0, Math.PI * 2);
@@ -1232,6 +1337,9 @@
       this.solma = 0;    // kombo bozulunca kısa süreli soğuk solma
       this.ruzgar = 0;   // -1..1: yaprakları sürükler
       this.ruzgarYumusak = 0;   // ekrana yansıyan rüzgâr: ani değişimler birkaç yüz ms'de oturur
+      // Mevsim: 0 ilkbahar, 1 yaz, 2 sonbahar, 3 kış. Ağırlıklar geçişte yumuşakça kayar.
+      this.mevsim = 0;
+      this.mevsimAgirlik = [1, 0, 0, 0];
       this.sisSeritleri = [];
       for (let i = 0; i < 5; i++) this.sisSeritleri.push({ x: Math.random() * 1.6 - 0.3, y: 0.22 + i * 0.13 + Math.random() * 0.05, en: 0.55 + Math.random() * 0.35, boy: 0.035 + Math.random() * 0.03, hiz: 0.7 + Math.random() * 0.6 });
       this.ruzgarCizgileri = [];
@@ -1342,8 +1450,28 @@
       }
     }
 
+    /** Mevsimi değiştirir; anlik ise geçiş beklenmez (oyun başı, canlanma). */
+    mevsimAyarla(mevsim, anlik) {
+      this.mevsim = mevsim;
+      if (anlik) {
+        for (let i = 0; i < 4; i++) this.mevsimAgirlik[i] = i === mevsim ? 1 : 0;
+        for (let i = 0; i < this.yapraklar.length; i++) this.yapraklar[i].tur = mevsim;
+      }
+    }
+
+    /** Yeni doğan yaprağın türü: mevsim geçişinde eski ve yeni tür bir süre karışık düşer. */
+    yaprakTuruSec() {
+      let r = Math.random();
+      for (let i = 0; i < 4; i++) {
+        r -= this.mevsimAgirlik[i];
+        if (r <= 0) return i;
+      }
+      return this.mevsim;
+    }
+
     yaprakOlustur(rastgeleYukseklik) {
       return {
+        tur: this.mevsimAgirlik ? this.yaprakTuruSec() : 0,
         x: Math.random() * 1.2 - 0.1,
         y: rastgeleYukseklik ? Math.random() : -0.05,
         boyut: 3 + Math.random() * 3.5,
@@ -1359,13 +1487,19 @@
 
     guncelle(dt) {
       this.ruzgarYumusak += (this.ruzgar - this.ruzgarYumusak) * (1 - Math.exp(-dt / 450));
+      // Mevsim ağırlıkları ~2 saniyede yeni mevsime kayar
+      const mk = 1 - Math.exp(-dt / 900);
+      for (let i = 0; i < 4; i++) {
+        this.mevsimAgirlik[i] += ((i === this.mevsim ? 1 : 0) - this.mevsimAgirlik[i]) * mk;
+      }
+      mevsimAgirliklari = this.mevsimAgirlik;
       const r = this.ruzgarYumusak;
       const ruzgarSiddeti = Math.abs(r);
       for (let i = 0; i < this.yapraklar.length; i++) {
         const y = this.yapraklar[i];
         y.salinimFazi += y.salinimHizi * (1 + ruzgarSiddeti * 2) * dt;
         // Sert rüzgârda yaprak daha yatay uçar: düşüş yavaşlar, yanal hız artar
-        y.y += y.dusmeHizi * (1 - ruzgarSiddeti * 0.45) * dt;
+        y.y += y.dusmeHizi * (y.tur === 3 ? 0.65 : 1) * (1 - ruzgarSiddeti * 0.45) * dt;
         y.x += (y.suruklenme * (1 - ruzgarSiddeti) + Math.sin(y.salinimFazi) * 0.00004 + r * (0.00045 + y.dusmeHizi * 12)) * dt;
         y.donus += (y.donusHizi + r * 0.004) * dt;
         if (y.x < -0.14) {
@@ -1647,12 +1781,12 @@
         if (tabanY - y * ayar.genlik * 1.6 > y) continue;
         // Sırt üzerindeki silüetler: orta katmanda pagoda, ön katmanda çamlar
         if (i === 1) {
-          this.pagodaCiz(ctx, g * 0.2, this.sirtYuksekligi(katman, 0.2, tabanY, y) + y * 0.004, y * 0.07, this.temaRengi(ayar.ust, 'dag', null, agirlik, 0.5));
+          this.pagodaCiz(ctx, g * 0.2, this.sirtYuksekligi(katman, 0.2, tabanY, y) + y * 0.004, y * 0.07, mevsimeBoya(this.temaRengi(ayar.ust, 'dag', null, agirlik, 0.5), 'dag'));
         } else if (i === 2) {
           const camlar = [0.06, 0.11, 0.86, 0.92, 0.97];
           for (let c = 0; c < camlar.length; c++) {
             const boy = y * (0.034 + (c % 3) * 0.008);
-            this.camCiz(ctx, g * camlar[c], this.sirtYuksekligi(katman, camlar[c], tabanY, y) + y * 0.004, boy, this.temaRengi(ayar.ust, 'dag', null, agirlik, 0.5));
+            this.camCiz(ctx, g * camlar[c], this.sirtYuksekligi(katman, camlar[c], tabanY, y) + y * 0.004, boy, mevsimeBoya(this.temaRengi(ayar.ust, 'dag', null, agirlik, 0.5), 'cam'));
           }
         }
         let enUst = y;
@@ -1674,8 +1808,8 @@
         ctx.lineTo(g, y);
         ctx.closePath();
         const dolgu = ctx.createLinearGradient(0, enUst, 0, Math.max(enUst + 1, tabanY + y * 0.16));
-        dolgu.addColorStop(0, this.temaRengi(ayar.ust, 'dag', null, agirlik, 0.5));
-        dolgu.addColorStop(1, this.temaRengi(ayar.alt, 'dag', null, agirlik, 0.28));
+        dolgu.addColorStop(0, mevsimeBoya(this.temaRengi(ayar.ust, 'dag', null, agirlik, 0.5), 'dag'));
+        dolgu.addColorStop(1, mevsimeBoya(this.temaRengi(ayar.alt, 'dag', null, agirlik, 0.28), 'dag'));
         ctx.fillStyle = dolgu;
         ctx.fill();
 
@@ -1709,6 +1843,53 @@
           else ctx.lineTo(sirtNoktalari[n], sirtNoktalari[n + 1] + ctx.lineWidth / 2);
         }
         ctx.stroke();
+        // Kış: sırtlarda kalın, yumuşak kar çizgisi (karlı zirveler)
+        const karGucu = mevsimAgirliklari[3];
+        if (karGucu > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = karGucu * (0.85 - i * 0.12);
+          ctx.strokeStyle = '#f7faff';
+          ctx.lineWidth = Math.max(2, g / 70) * (1 - i * 0.2);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (let n = 0; n < sirtNoktalari.length; n += 2) {
+            const yy = sirtNoktalari[n + 1] + ctx.lineWidth * 0.45;
+            if (n === 0) ctx.moveTo(sirtNoktalari[n], yy);
+            else ctx.lineTo(sirtNoktalari[n], yy);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Mevsim tonu: yaz sıcak yeşil, sonbahar bakır, kış soğuk ve soluk
+      const ma = this.mevsimAgirlik;
+      if (ma[1] > 0.01) {
+        ctx.fillStyle = 'rgba(160, 210, 120, ' + (0.3 * ma[1]).toFixed(3) + ')';
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.fillRect(0, 0, g, y);
+      }
+      if (ma[2] > 0.01) {
+        ctx.fillStyle = 'rgba(230, 118, 46, ' + (0.45 * ma[2]).toFixed(3) + ')';
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.fillRect(0, 0, g, y);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      if (ma[1] > 0.01) {
+        // Yaz: dağ eteklerine taze yeşil bir pus
+        const yaz = ctx.createLinearGradient(0, y * 0.4, 0, y);
+        yaz.addColorStop(0, 'rgba(170, 214, 140, 0)');
+        yaz.addColorStop(1, 'rgba(150, 200, 118, ' + (0.32 * ma[1]).toFixed(3) + ')');
+        ctx.fillStyle = yaz;
+        ctx.fillRect(0, y * 0.4, g, y * 0.6);
+      }
+      if (ma[3] > 0.01) {
+        // Kış: soğuk mavi-beyaz pus; dağlar karla örtülmüş gibi açılır
+        const kis = ctx.createLinearGradient(0, 0, 0, y);
+        kis.addColorStop(0, 'rgba(226, 236, 250, ' + (0.18 * ma[3]).toFixed(3) + ')');
+        kis.addColorStop(1, 'rgba(244, 248, 255, ' + (0.42 * ma[3]).toFixed(3) + ')');
+        ctx.fillStyle = kis;
+        ctx.fillRect(0, 0, g, y);
       }
 
       // Alt sis
@@ -1813,12 +1994,34 @@
         ctx.rotate(yp.donus * (1 - yatis) + (this.ruzgarYumusak < 0 ? -Math.PI / 2 : Math.PI / 2) * yatis + Math.sin(yp.salinimFazi) * 0.4 * yatis);
         ctx.scale(1, 0.55 + 0.45 * Math.cos(yp.salinimFazi));
         ctx.globalAlpha = yp.saydamlik;
+        const tur = yp.tur || 0;
+        if (tur === 3) {
+          // Kar tanesi: yumuşak beyaz nokta
+          ctx.globalAlpha = Math.min(1, yp.saydamlik + 0.3);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, boyut * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          continue;
+        }
+        const buyukluk = tur === 2 ? 1.3 : (tur === 1 ? 1.15 : 1);
+        const b2 = boyut * buyukluk;
         ctx.beginPath();
-        ctx.moveTo(0, -boyut);
-        ctx.quadraticCurveTo(boyut * 0.9, -boyut * 0.2, 0, boyut);
-        ctx.quadraticCurveTo(-boyut * 0.9, -boyut * 0.2, 0, -boyut);
-        ctx.fillStyle = i % 3 === 0 ? '#ffd3e0' : '#ffb7cd';
+        ctx.moveTo(0, -b2);
+        ctx.quadraticCurveTo(b2 * (tur === 0 ? 0.9 : 0.75), -b2 * 0.2, 0, b2);
+        ctx.quadraticCurveTo(-b2 * (tur === 0 ? 0.9 : 0.75), -b2 * 0.2, 0, -b2);
+        ctx.fillStyle = MEVSIM_YAPRAK_RENKLERI[tur][i % 3];
         ctx.fill();
+        if (tur !== 0) {
+          // Yaprak damarı
+          ctx.strokeStyle = 'rgba(80, 60, 40, 0.25)';
+          ctx.lineWidth = Math.max(0.6, b2 * 0.08);
+          ctx.beginPath();
+          ctx.moveTo(0, -b2 * 0.8);
+          ctx.lineTo(0, b2 * 0.9);
+          ctx.stroke();
+        }
         ctx.restore();
       }
     }
@@ -2843,6 +3046,11 @@
       for (let i = 0; i < kule.taslar.length; i++) {
         TasCizici.susCiz(ctx, kule.taslar[i], secenek.zaman);
       }
+      // Kış: taşların üstünde ince kar örtüsü
+      const kisAgirligi = secenek.arkaPlan.mevsimAgirlik ? secenek.arkaPlan.mevsimAgirlik[3] : 0;
+      if (kisAgirligi > 0.02) {
+        for (let i = 0; i < kule.taslar.length; i++) TasCizici.karCiz(ctx, kule.taslar[i], kisAgirligi);
+      }
       if (kule.sarkac) {
         TasCizici.tasCiz(ctx, kule.sarkac.tas);
       }
@@ -3156,87 +3364,44 @@
   }
 
   // ------------------------------------------------------------------------
-  // GorevYoneticisi — günün üç görevi (UTC tarihine göre herkes için aynı)
-  // Tamamlanan görevlerin toplamı taş paletlerinin kilidini açar.
+  // RozetYoneticisi — kalıcı başarım rozetleri (yerel kayıt)
   // ------------------------------------------------------------------------
-  class GorevYoneticisi {
+  class RozetYoneticisi {
     constructor() {
-      this.toplam = parseInt(Depo.oku(AYAR.DEPO_GOREV_TOPLAMI, '0'), 10) || 0;
-      this.gun = 0;
-      this.gorevler = [];
-      this.gunuDenetle();
+      const kayit = Depo.okuJson(AYAR.DEPO_ROZET, []);
+      this.acik = Array.isArray(kayit) ? kayit.filter(function (k) { return typeof k === 'string'; }) : [];
+      // Günlük görevler kalktı; eski oyuncunun görevle açtığı paletler kilitlenmesin
+      this.eskiGorev = parseInt(Depo.oku(AYAR.DEPO_GOREV_TOPLAMI, '0'), 10) || 0;
     }
 
-    static gununGorevleri(gun) {
-      const r = new GunlukTohum((gun ^ 0x5bd1e995) >>> 0);
-      const sira = [];
-      for (let i = 0; i < GOREV_HAVUZU.length; i++) sira.push(i);
-      for (let i = sira.length - 1; i > 0; i--) {
-        const k = r.tamsayi(i + 1);
-        const gecici = sira[i];
-        sira[i] = sira[k];
-        sira[k] = gecici;
-      }
-      const gorevler = [];
-      for (let i = 0; i < 3; i++) {
-        const kalip = GOREV_HAVUZU[sira[i]];
-        const hedef = kalip.seviyeler[r.tamsayi(kalip.seviyeler.length)];
-        gorevler.push({ tur: kalip.tur, hedef: hedef, metin: kalip.metin(hedef), ilerleme: 0, tamam: false });
-      }
-      return gorevler;
+    acikMi(kimlik) {
+      return this.acik.indexOf(kimlik) >= 0;
     }
 
-    /** Gün değiştiyse görevleri yeniler; aynı günse kayıtlı ilerlemeyi yükler. */
-    gunuDenetle() {
-      const bugun = GunlukTohum.bugununTohumu();
-      if (bugun === this.gun) return;
-      this.gun = bugun;
-      this.gorevler = GorevYoneticisi.gununGorevleri(bugun);
-      const kayit = Depo.okuJson(AYAR.DEPO_GOREV, null);
-      if (kayit && kayit.gun === bugun && Array.isArray(kayit.ilerleme)) {
-        for (let i = 0; i < this.gorevler.length; i++) {
-          this.gorevler[i].ilerleme = Number(kayit.ilerleme[i]) || 0;
-          this.gorevler[i].tamam = !!(kayit.tamam && kayit.tamam[i]);
-        }
-      }
+    sayi() {
+      return this.acik.length;
     }
 
-    kaydet() {
-      Depo.yazJson(AYAR.DEPO_GOREV, {
-        gun: this.gun,
-        ilerleme: this.gorevler.map(function (g) { return g.ilerleme; }),
-        tamam: this.gorevler.map(function (g) { return g.tamam; })
-      });
-      Depo.yaz(AYAR.DEPO_GOREV_TOPLAMI, this.toplam);
+    /** Palet kilidi için sayılan değer: rozet sayısı (ya da eski görev toplamı, hangisi büyükse). */
+    paletPuani() {
+      return Math.max(this.acik.length, this.eskiGorev);
     }
 
-    /** durum: { katman, kombo, kusursuz, skor, ozel }. Yeni tamamlanan görevlerin metinlerini döndürür. */
-    bildir(durum) {
-      this.gunuDenetle();
+    /** Durumu tüm kilitli rozetlere sorar; yeni açılanları kaydedip döndürür. */
+    denetle(durum) {
       const yeniler = [];
-      let degisti = false;
-      for (let i = 0; i < this.gorevler.length; i++) {
-        const g = this.gorevler[i];
-        if (g.tamam) continue;
-        const deger = Math.min(g.hedef, durum[g.tur] || 0);
-        if (deger > g.ilerleme) {
-          g.ilerleme = deger;
-          degisti = true;
-        }
-        if (g.ilerleme >= g.hedef) {
-          g.tamam = true;
-          this.toplam++;
-          yeniler.push(g.metin);
+      for (let i = 0; i < ROZETLER.length; i++) {
+        const r = ROZETLER[i];
+        if (this.acikMi(r.kimlik)) continue;
+        let tamam = false;
+        try { tamam = !!r.kosul(durum); } catch (hata) { tamam = false; }
+        if (tamam) {
+          this.acik.push(r.kimlik);
+          yeniler.push(r);
         }
       }
-      if (degisti) this.kaydet();
+      if (yeniler.length) Depo.yazJson(AYAR.DEPO_ROZET, this.acik);
       return yeniler;
-    }
-
-    tamamlananSayisi() {
-      let adet = 0;
-      for (let i = 0; i < this.gorevler.length; i++) if (this.gorevler[i].tamam) adet++;
-      return adet;
     }
   }
 
@@ -3281,8 +3446,9 @@
         ruzgar: ogeAl('ruzgarEtiketi'),
         btnSonuc: ogeAl('btnSonuc'),
         btnKartSonuc: ogeAl('btnKartpostalSonuc'),
-        gorevListesi: ogeAl('gorevListesi'),
-        gorevSayaci: ogeAl('gorevSayaci'),
+        rozetIzgarasi: ogeAl('rozetIzgarasi'),
+        rozetSayaci: ogeAl('rozetSayaci'),
+        rozetBilgisi: ogeAl('rozetBilgisi'),
         paletSecici: ogeAl('paletSecici'),
         gecmisListesi: ogeAl('gecmisListesi'),
         paletBilgisi: ogeAl('paletBilgisi'),
@@ -3323,14 +3489,18 @@
       this.bildirimZamanlayici = null;
       this.paylasimVar = KartpostalOlusturucu.paylasimDestegi();
       this.enIyiSkor = parseInt(Depo.oku(AYAR.DEPO_EN_IYI, '0'), 10) || 0;
-      this.gorevler = new GorevYoneticisi();
+      this.rozetler = new RozetYoneticisi();
+      this.mevsim = 0;
       this.enUzunKombo = 0;
       this.kusursuzSayisi = 0;
       this.hizPuaniToplami = 0;
       this.bekleyisAdimi = 0;
       this.birakisSuresi = 0;
       this.yeniRekor = false;
+      this.sertKusursuz = false;
       this.ozelSayisi = 0;
+      this.ozelTurleri = {};
+      this.ruzgarliTas = 0;
       this.birakisGecmisi = [];   // her bırakış: 'k' kusursuz, 'n' normal
       this.devrildi = false;
       this.ruzgar = 0;
@@ -3345,7 +3515,7 @@
       this.temaAyarla(Depo.okuJson(AYAR.DEPO_TEMA, 'sade'), false);   // ilk açılışta sade görünüm
       const kayitliPalet = Depo.oku(AYAR.DEPO_PALET, 'nehir');
       for (let i = 0; i < PALET_SETLERI.length; i++) {
-        if (PALET_SETLERI[i].kimlik === kayitliPalet && this.gorevler.toplam >= PALET_SETLERI[i].esik) etkinPaletSeti = i;
+        if (PALET_SETLERI[i].kimlik === kayitliPalet && this.rozetler.paletPuani() >= PALET_SETLERI[i].esik) etkinPaletSeti = i;
       }
 
       this.tuval.style.touchAction = 'none';
@@ -3435,7 +3605,7 @@
       tikla(ogeAl('btnBolumYeniden'), function () { oyun.oyunuBaslat('arcade', oyun.bolum ? oyun.bolum.no : 1); });
       tikla(ogeAl('btnBolumKartpostal'), function () { oyun.kartpostalaGec(); });
       tikla(ogeAl('btnBolumler'), function () { oyun.menuyuGoster(); oyun.bolumleriCiz(); oyun.menuGorunumu('menuBolumler'); });
-      tikla(ogeAl('btnGorevler'), function () { oyun.menuGorunumu('menuGorevler'); });
+      tikla(ogeAl('btnRozetler'), function () { oyun.menuGorunumu('menuRozetler'); });
       tikla(ogeAl('btnPaletler'), function () { oyun.menuGorunumu('menuPaletler'); });
       tikla(ogeAl('btnGecmis'), function () { oyun.menuGorunumu('menuGecmis'); });
       const geriDugmeleri = document.querySelectorAll('[data-menu-geri]');
@@ -3643,6 +3813,9 @@
     }
 
     menuyuGoster() {
+      // Menüde sahne ilkbahara döner
+      this.mevsim = 0;
+      this.arkaPlan.mevsimAyarla(0, false);
       const o = this.ogeler;
       this.durum = 'menu';
       this.kule.sifirla();
@@ -3666,17 +3839,17 @@
       for (let i = 0; i < yildizlar.length; i++) yildizToplami += yildizlar[i];
       metinYaz(ogeAl('arcadeYildizi'), '★ ' + yildizToplami + '/' + (BOLUM_SAYISI * 3));
       this.ruzgariAyarla(0, null);
-      this.gorevler.gunuDenetle();
+      this.rozetleriDenetle(true);   // eski kayıtlardan hak edilenler (arcade yıldızları vb.) sessizce açılır
       this.menuGorunumu('menuAna');
-      this.gorevleriCiz();
+      this.rozetleriCiz();
       this.paletleriCiz();
       this.gecmisiCiz();
       this.kameraHedefiniGuncelle();
     }
 
-    /** Menü panelinde tek bir görünümü gösterir: menuAna, menuGorevler, menuPaletler, menuGecmis. */
+    /** Menü panelinde tek bir görünümü gösterir: menuAna, menuBolumler, menuRozetler, menuPaletler, menuGecmis. */
     menuGorunumu(kimlik) {
-      const kimlikler = ['menuAna', 'menuBolumler', 'menuGorevler', 'menuPaletler', 'menuGecmis'];
+      const kimlikler = ['menuAna', 'menuBolumler', 'menuRozetler', 'menuPaletler', 'menuGecmis'];
       for (let i = 0; i < kimlikler.length; i++) {
         const oge = ogeAl(kimlikler[i]);
         if (!oge) continue;
@@ -3688,31 +3861,54 @@
     }
 
     // ---------------------------- Görevler, paletler, geçmiş --------------
-    gorevleriCiz() {
-      const liste = this.ogeler.gorevListesi;
-      if (!liste) return;
-      liste.textContent = '';
-      const gorevler = this.gorevler.gorevler;
-      for (let i = 0; i < gorevler.length; i++) {
-        const g = gorevler[i];
-        const satir = document.createElement('li');
-        satir.className = 'gorev' + (g.tamam ? ' tamam' : '');
-        const isaret = document.createElement('span');
-        isaret.className = 'gorevIsareti';
-        isaret.textContent = '✓';
-        isaret.setAttribute('aria-hidden', 'true');
-        const metin = document.createElement('span');
-        metin.className = 'gorevMetni';
-        metin.textContent = g.metin;
-        const ilerleme = document.createElement('span');
-        ilerleme.className = 'gorevIlerleme';
-        ilerleme.textContent = g.tamam ? 'Tamam' : g.ilerleme + ' / ' + g.hedef;
-        satir.appendChild(isaret);
-        satir.appendChild(metin);
-        satir.appendChild(ilerleme);
-        liste.appendChild(satir);
+    rozetleriCiz() {
+      const izgara = this.ogeler.rozetIzgarasi;
+      metinYaz(this.ogeler.rozetSayaci, this.rozetler.sayi() + ' / ' + ROZETLER.length);
+      if (!izgara) return;
+      const oyun = this;
+      const svgAd = 'http://www.w3.org/2000/svg';
+      izgara.textContent = '';
+      for (let i = 0; i < ROZETLER.length; i++) {
+        const r = ROZETLER[i];
+        const acik = this.rozetler.acikMi(r.kimlik);
+        const dugme = document.createElement('button');
+        dugme.type = 'button';
+        dugme.className = 'rozet rozet-' + r.tur + (acik ? ' acik' : ' kilitli');
+        dugme.setAttribute('aria-label', r.ad + (acik ? ', kazanıldı' : ', kilitli') + '. ' + r.aciklama);
+        const svg = document.createElementNS(svgAd, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        const kullan = document.createElementNS(svgAd, 'use');
+        kullan.setAttribute('href', '#' + r.simge);
+        svg.appendChild(kullan);
+        dugme.appendChild(svg);
+        dugme.addEventListener('click', function () {
+          const onceki = izgara.querySelector('.secili');
+          if (onceki) onceki.classList.remove('secili');
+          dugme.classList.add('secili');
+          oyun.rozetBilgisiYaz(r, acik);
+        });
+        izgara.appendChild(dugme);
       }
-      metinYaz(this.ogeler.gorevSayaci, this.gorevler.tamamlananSayisi() + ' / ' + gorevler.length);
+      this.rozetBilgisiYaz(null);
+    }
+
+    /** Rozet ızgarasının altındaki açıklama: seçili rozet ya da genel durum. */
+    rozetBilgisiYaz(r, acik) {
+      const oge = this.ogeler.rozetBilgisi;
+      if (!oge) return;
+      oge.textContent = '';
+      const baslik = document.createElement('strong');
+      const metin = document.createElement('span');
+      if (r) {
+        baslik.textContent = r.ad + (acik ? ' · kazanıldı' : ' · kilitli');
+        metin.textContent = r.aciklama;
+      } else {
+        baslik.textContent = this.rozetler.sayi() + ' / ' + ROZETLER.length + ' rozet';
+        metin.textContent = 'Bir rozete dokun, nasıl kazanılacağını gör. Rozet topladıkça yeni taş paletleri açılır.';
+      }
+      oge.appendChild(baslik);
+      oge.appendChild(metin);
     }
 
     /** Palet satırının altındaki açıklama; vurgulu: bir palete tıklanınca verilen yanıt. */
@@ -3728,23 +3924,23 @@
       if (!kap) return;
       const oyun = this;
       if (!bilgiyiKoru) {
-        const kilitliVar = PALET_SETLERI.some(function (set) { return set.esik > oyun.gorevler.toplam; });
+        const kilitliVar = PALET_SETLERI.some(function (set) { return set.esik > oyun.rozetler.paletPuani(); });
         this.paletBilgisiYaz(kilitliVar
-          ? 'Rozetteki sayı, o paleti açmak için tamamlaman gereken görev sayısıdır. Şimdiye kadar ' +
-            this.gorevler.toplam + ' görev tamamladın.'
+          ? 'Kilitteki sayı, o paleti açmak için gereken rozet sayısıdır. Şimdiye kadar ' +
+            this.rozetler.sayi() + ' rozet kazandın.'
           : 'Tüm paletler açık. Taşların rengini buradan seçebilirsin.', false);
       }
       kap.textContent = '';
       for (let i = 0; i < PALET_SETLERI.length; i++) {
         const set = PALET_SETLERI[i];
-        const kalan = set.esik - this.gorevler.toplam;
+        const kalan = set.esik - this.rozetler.paletPuani();
         const dugme = document.createElement('button');
         dugme.type = 'button';
         dugme.className = 'paletDugmesi' + (kalan > 0 ? ' kilitli' : '');
         dugme.setAttribute('role', 'radio');
         dugme.setAttribute('aria-checked', i === etkinPaletSeti ? 'true' : 'false');
-        dugme.setAttribute('aria-label', set.ad + ' paleti' + (kalan > 0 ? ' (kilitli: ' + kalan + ' görev daha)' : ''));
-        dugme.title = set.ad + (kalan > 0 ? ' · ' + kalan + ' görev daha' : '');
+        dugme.setAttribute('aria-label', set.ad + ' paleti' + (kalan > 0 ? ' (kilitli: ' + kalan + ' rozet daha)' : ''));
+        dugme.title = set.ad + (kalan > 0 ? ' · ' + kalan + ' rozet daha' : '');
         const ornek = document.createElement('span');
         ornek.className = 'paletOrnegi';
         ornek.style.background = 'linear-gradient(135deg, ' + set.paletler[0].orta + ' 0 34%, ' +
@@ -3763,8 +3959,8 @@
         }
         dugme.addEventListener('click', function () {
           if (kalan > 0) {
-            oyun.paletBilgisiYaz(set.ad + ' paleti kilitli. Açmak için ' + kalan + ' görev daha tamamla (' +
-              oyun.gorevler.toplam + ' / ' + set.esik + '). Görevler her gün yenilenir.', true);
+            oyun.paletBilgisiYaz(set.ad + ' paleti kilitli. Açmak için ' + kalan + ' rozet daha kazan (' +
+              oyun.rozetler.paletPuani() + ' / ' + set.esik + ').', true);
             return;
           }
           etkinPaletSeti = i;
@@ -3779,6 +3975,7 @@
     /** Günlük meydan okuma sonuçları: her gün için en iyi skor, son 7 gün. */
     gunlukSonucuKaydet() {
       if (this.mod !== 'gunluk' || this.skor <= 0) return;
+      this.rozetleriDenetle(false, { gunlukBitti: true });
       let kayitlar = Depo.okuJson(AYAR.DEPO_GUNLUK, []);
       if (!Array.isArray(kayitlar)) kayitlar = [];
       let bulunan = null;
@@ -3829,25 +4026,132 @@
       }
     }
 
-    /** Görev ilerlemesini bildirir; tamamlanan olursa oyuncuya haber verir. */
-    gorevleriBildir() {
-      const yeniler = this.gorevler.bildir({
-        katman: this.enYuksekKatman,
-        kombo: this.enUzunKombo,
-        kusursuz: this.kusursuzSayisi,
-        skor: this.skor,
-        ozel: this.ozelSayisi
-      });
-      if (yeniler.length) {
-        const tepe = this.kule.taslar && this.kule.taslar.length ? this.kule.taslar[this.kule.taslar.length - 1] : null;
-        this.bildirimGoster('Görev tamamlandı', {
-          alt: this.gorevler.tamamlananSayisi() + ' / ' + this.gorevler.gorevler.length,
-          tur: 'gorev',
-          dunya: tepe ? this.bildirimNoktasiBul(tepe) : null
-        });
-        titret([15, 40, 15]);
+    /**
+     * Kulenin katmanından mevsimi bulur (her 10 katmanda bir). anlik: oyun başı ya da
+     * canlanma; geçiş yazısı gösterilmez, sahne doğrudan o mevsime oturur.
+     */
+    mevsimiDenetle(anlik) {
+      const mevsim = Math.floor((this.katman || 0) / MEVSIM_ARALIGI) % MEVSIMLER.length;
+      if (mevsim === this.mevsim && !anlik) return;
+      const degisti = mevsim !== this.mevsim;
+      this.mevsim = mevsim;
+      this.arkaPlan.mevsimAyarla(mevsim, anlik);
+      if (anlik || !degisti) return;
+      const oge = ogeAl('mevsimYazisi');
+      if (!oge) return;
+      oge.querySelector('.mevsimAdi').textContent = MEVSIMLER[mevsim].ad;
+      oge.querySelector('.mevsimAlti').textContent = this.katman + '. katman · ' + MEVSIMLER[mevsim].alt;
+      oge.className = 'gizli mevsim' + mevsim;
+      void oge.offsetWidth;
+      oge.classList.remove('gizli');
+      this.ses.canak(4);
+      this.mevsimYaziBitis = simdi() + 3800;
+      if (this.mevsimYaziZamanlayici) window.clearTimeout(this.mevsimYaziZamanlayici);
+      this.mevsimYaziZamanlayici = window.setTimeout(function () { oge.classList.add('gizli'); }, 3800);
+    }
+
+    /** Kazanılan rozetlerin madalyonları (altında adlarıyla) ortada parlayarak belirir, sonra yükselip söner. */
+    rozetLogosuGoster(rozetler) {
+      const kap = ogeAl('rozetGosterimi');
+      if (!kap) return;
+      const svgAd = 'http://www.w3.org/2000/svg';
+      kap.textContent = '';
+      const liste = rozetler.slice(0, 3);
+      for (let i = 0; i < liste.length; i++) {
+        const r = liste[i];
+        // Madalyon ve altında rozetin adı birlikte belirir
+        const kart = document.createElement('span');
+        kart.className = 'rozetKarti';
+        kart.style.animationDelay = (i * 140) + 'ms';
+        const madalyon = document.createElement('span');
+        madalyon.className = 'rozet acik rozet-' + r.tur + ' rozetMadalyonu';
+        const svg = document.createElementNS(svgAd, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        const kullan = document.createElementNS(svgAd, 'use');
+        kullan.setAttribute('href', '#' + r.simge);
+        svg.appendChild(kullan);
+        madalyon.appendChild(svg);
+        const ad = document.createElement('span');
+        ad.className = 'rozetKartAdi';
+        ad.textContent = r.ad;
+        kart.appendChild(madalyon);
+        kart.appendChild(ad);
+        kap.appendChild(kart);
       }
-      return yeniler.length > 0;
+      kap.setAttribute('aria-label', 'Rozet kazandın: ' + liste.map(function (r) { return r.ad; }).join(', '));
+      kap.classList.add('gizli');
+      void kap.offsetWidth;
+      kap.classList.remove('gizli');
+      this.ses.canak(6);
+      if (this.rozetGosterimZamanlayici) window.clearTimeout(this.rozetGosterimZamanlayici);
+      this.rozetGosterimZamanlayici = window.setTimeout(function () { kap.classList.add('gizli'); }, 2600);
+    }
+
+    /** Mevsim yazısı ekrandaysa kalan süre (ms): diğer yazılar o bitene kadar bekler. */
+    yaziSirasiBekle() {
+      return Math.max(0, (this.mevsimYaziBitis || 0) - simdi() - 500);
+    }
+
+    /** Rozet koşullarının baktığı anlık durum: bu oyunun değerleri + kalıcı kayıtlar. */
+    rozetDurumu(ek) {
+      const gecmis = Depo.okuJson(AYAR.DEPO_GUNLUK, []);
+      const gunlukGun = Array.isArray(gecmis) ? gecmis.length : 0;
+      const yildizlar = this.arcadeOku();
+      let yildiz = 0;
+      let bolum = 0;
+      for (let i = 0; i < yildizlar.length; i++) {
+        yildiz += yildizlar[i];
+        if (yildizlar[i] > 0) bolum++;
+      }
+      const durum = {
+        katman: this.enYuksekKatman || 0,
+        kombo: this.enUzunKombo || 0,
+        kusursuz: this.kusursuzSayisi || 0,
+        skor: this.skor || 0,
+        ozel: this.ozelSayisi || 0,
+        hiz: this.hizPuaniToplami || 0,
+        sertKusursuz: !!this.sertKusursuz,
+        ilkBesKusursuz: !!(this.birakisGecmisi && this.birakisGecmisi.length >= 5 &&
+          this.birakisGecmisi.slice(0, 5).join('') === 'kkkkk'),
+        kaygan: (this.ozelTurleri && this.ozelTurleri.kaygan) || 0,
+        agir: (this.ozelTurleri && this.ozelTurleri.agir) || 0,
+        ruzgarliTas: this.ruzgarliTas || 0,
+        canlanma: !!this.canlanmaKullanildi,
+        tamamlandi: false,
+        gunlukBitti: false,
+        gunlukGun: gunlukGun,
+        kartpostal: false,
+        kartpostalSayisi: parseInt(Depo.oku(AYAR.DEPO_KARTPOSTAL_SAYISI, '0'), 10) || 0,
+        arcadeYildiz: yildiz,
+        arcadeBolum: bolum
+      };
+      if (ek) for (const k in ek) durum[k] = ek[k];
+      return durum;
+    }
+
+    /**
+     * Rozetleri denetler; yeni kazanılan olursa yumuşak bir bildirimle haber verir.
+     * sessiz: menüde, yalnızca kalıcı kayıtlardan (arcade) hak edilenleri açar.
+     */
+    rozetleriDenetle(sessiz, ek) {
+      const durum = sessiz
+        ? this.rozetDurumu({ katman: 0, kombo: 0, kusursuz: 0, skor: 0, ozel: 0, hiz: 0, sertKusursuz: false,
+            ilkBesKusursuz: false, kaygan: 0, agir: 0, ruzgarliTas: 0, canlanma: false })
+        : this.rozetDurumu(ek);
+      const yeniler = this.rozetler.denetle(durum);
+      if (!yeniler.length) return false;
+      this.rozetleriCiz();
+      if (sessiz) return true;
+      const oyun = this;
+      const goster = function () {
+        oyun.rozetLogosuGoster(yeniler);
+        titret([15, 40, 15]);
+      };
+      // Mevsim yazısı ekrandaysa üst üste binmesin: o sönünce gösterilir
+      const bekle = this.yaziSirasiBekle();
+      if (bekle > 0) window.setTimeout(goster, bekle);
+      else goster();
+      return true;
     }
 
     /** Rüzgârı ve sıradaki özel taşı ayarlar; üstteki bilgi etiketini günceller. */
@@ -3860,6 +4164,16 @@
       if (anahtar === this.sonRuzgarYazisi) return;
       this.sonRuzgarYazisi = anahtar;
       if (!guc) { gizle(oge); return; }
+      const bekle = this.yaziSirasiBekle();
+      if (bekle > 0) {
+        const oyun = this;
+        this.sonRuzgarYazisi = '';   // beklerken değişirse yeniden denensin
+        if (this.ruzgarYaziBekleme) window.clearTimeout(this.ruzgarYaziBekleme);
+        this.ruzgarYaziBekleme = window.setTimeout(function () {
+          if (oyun.ruzgar === ruzgar) oyun.ruzgarYazisiGoster(ruzgar);
+        }, bekle);
+        return;
+      }
       const sol = ruzgar < 0;
       oge.querySelector('.ruzgarYaziUst').textContent = sol ? '‹‹ Rüzgâr' : 'Rüzgâr ››';
       oge.querySelector('.ruzgarYaziAlt').textContent = ['hafif', 'orta', 'sert'][guc - 1] + ' · ' + (sol ? 'sola' : 'sağa');
@@ -4064,6 +4378,7 @@
       this.enYuksekKatman = 0;
       this.kombo = 0;
       this.canlanmaKullanildi = false;
+      this.mevsimiDenetle(true);
       this.kartpostalBilgisi = null;
       this.birikim = 0;
       this.sonZaman = null;
@@ -4073,7 +4388,10 @@
       this.bekleyisAdimi = 0;
       this.birakisSuresi = 0;
       this.yeniRekor = false;
+      this.sertKusursuz = false;
       this.ozelSayisi = 0;
+      this.ozelTurleri = {};
+      this.ruzgarliTas = 0;
       this.birakisGecmisi = [];
       this.devrildi = false;
       this.sarsinti = 0;
@@ -4196,10 +4514,15 @@
       let puan = AYAR.KATMAN_PUANI + hizPuani;
       this.hizPuaniToplami += hizPuani;
       this.birakisGecmisi.push(sonuc.kusursuz ? 'k' : 'n');
-      if (OZEL_TASLAR[sonuc.tas.tanim.tur]) this.ozelSayisi++;
+      if (OZEL_TASLAR[sonuc.tas.tanim.tur]) {
+        this.ozelSayisi++;
+        this.ozelTurleri[sonuc.tas.tanim.tur] = (this.ozelTurleri[sonuc.tas.tanim.tur] || 0) + 1;
+      }
+      if (this.ruzgar) this.ruzgarliTas++;
       if (sonuc.kusursuz) {
         this.kombo++;
         this.kusursuzSayisi++;
+        if (Math.abs(this.ruzgar || 0) >= 2 / 3) this.sertKusursuz = true;
         if (this.kombo > this.enUzunKombo) this.enUzunKombo = this.kombo;
         titret(this.kombo >= 3 ? [12, 30, 20] : 16);
         puan += AYAR.KOMBO_PUANI * this.kombo;
@@ -4230,7 +4553,8 @@
       }
       this.skor += puan;
       this.hudGuncelle();
-      this.gorevleriBildir();
+      this.mevsimiDenetle(false);
+      this.rozetleriDenetle(false);
       if (this.bolum && this.katman >= this.bolum.hedef) {
         this.bolumTamamlandi();
         return;
@@ -4272,6 +4596,7 @@
         yildiz[b.no - 1] = kazanilan;
         Depo.yazJson(AYAR.DEPO_ARCADE, { yildiz: yildiz });
       }
+      this.rozetleriDenetle(false);
       this.ses.canak(9);
       titret([20, 40, 30]);
       this.parcaciklar.kusursuzPatlama(AYAR.MERKEZ_X, this.kule.tepeY(), 120);
@@ -4520,6 +4845,7 @@
     canlanmayiBitir() {
       const o = this.ogeler;
       this.katman = this.kule.onar();
+      this.mevsimiDenetle(true);
       this.kombo = 0;
       this.devrildi = false;
       this.parcaciklar.temizle();
@@ -4537,6 +4863,7 @@
     // ---------------------------- Kartpostal ------------------------------
     kuleyiTamamla() {
       if (this.durum !== 'oynuyor' && this.durum !== 'dusuyor') return;
+      this.rozetleriDenetle(false, { tamamlandi: true });
       this.kule.sarkaciKaldir();
       this.ruzgariAyarla(0, null);
       this.enIyiyiKaydet();
@@ -4649,6 +4976,13 @@
       });
     }
 
+    /** Kaç kartpostal kaydedildiğini sayar (Anı ve Albüm rozetleri). */
+    kartpostalSay() {
+      const sayi = (parseInt(Depo.oku(AYAR.DEPO_KARTPOSTAL_SAYISI, '0'), 10) || 0) + 1;
+      Depo.yaz(AYAR.DEPO_KARTPOSTAL_SAYISI, sayi);
+      this.rozetleriDenetle(false, { kartpostal: true, kartpostalSayisi: sayi });
+    }
+
     kartpostaliIndir() {
       const oyun = this;
       const veri = this.kartpostalVerisi();
@@ -4656,6 +4990,7 @@
         this.bildirimGoster('Kartpostal oluşturulamadı');
         return;
       }
+      this.kartpostalSay();
       const dokunmatik = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
       if (dokunmatik && this.paylasimVar) {
         // Mobilde: destek varsa paylaşım sayfası; olmazsa indir
@@ -4675,6 +5010,7 @@
         this.bildirimGoster('Kartpostal oluşturulamadı');
         return;
       }
+      this.kartpostalSay();
       this.paylasmayiDene(veri).then(function (tamam) {
         if (!tamam) KartpostalOlusturucu.indir(veri, oyun.kartpostalDosyaAdi());
       });
@@ -4737,6 +5073,7 @@
       const g = this.tuval.width;
       const y = this.tuval.height;
       TasCizici.ruzgar = this.durum === 'kartpostal' ? 0 : this.arkaPlan.ruzgarYumusak;
+      TasCizici.mevsim = this.durum === 'menu' ? 0 : this.arkaPlan.mevsim;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
       // İniş sarsıntısı: kamerayı çok kısa süre titretir

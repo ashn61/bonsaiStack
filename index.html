@@ -17,7 +17,7 @@
   <!-- Ana ekrana eklenebilir uygulama (PWA): manifest bağlantısını oyun.js yalnızca http/https altında ekler
        (dosyadan çift tıklayarak açıldığında tarayıcı manifesti engelleyip konsola hata yazmasın diye) -->
   <link rel="apple-touch-icon" href="simge-192.png">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -46,6 +46,18 @@
     <symbol id="simge-palet" viewBox="0 0 24 24"><circle cx="8.5" cy="9" r="4.5"/><circle cx="15.5" cy="9" r="4.5"/><circle cx="12" cy="15" r="4.5"/></symbol>
     <symbol id="simge-gecmis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
     <symbol id="simge-kuleBayrak" viewBox="0 0 24 24"><ellipse cx="12" cy="19" rx="7.5" ry="2.4"/><ellipse cx="12" cy="13.8" rx="5.8" ry="2.2"/><ellipse cx="12" cy="9" rx="4.2" ry="1.9"/><path d="M12 6.8V3.2"/><path d="M12 3.2l3 1.2-3 1.2"/></symbol>
+    <symbol id="simge-rozet" viewBox="0 0 24 24"><circle cx="12" cy="9.5" r="5.5"/><path d="M8.6 14l-1.8 6.5 5.2-2.6 5.2 2.6-1.8-6.5"/><path d="M12 6.8l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></symbol>
+    <symbol id="rozet-cicek" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8c-1.6-2.6-1-5 0-5.8 1 .8 1.6 3.2 0 5.8zM14.1 11.3c2.6-1.5 5-.9 5.8.1-.8 1-3.3 1.5-5.8-.1zM13.4 14c1.4 2.7.7 5-.3 5.8-1-.9-1.4-3.4.3-5.8zM10.6 14c-1.7 2.5-4.1 2.9-5.1 2.1.6-1.1 2.9-2.3 5.1-2.1zM9.9 11.3c-2.6-1.3-3.3-3.7-2.7-4.8 1.2.3 3 2.2 2.7 4.8z"/></symbol>
+    <symbol id="rozet-gunes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M5.6 18.4l1.7-1.7M16.7 7.3l1.7-1.7"/></symbol>
+    <symbol id="rozet-yaprak" viewBox="0 0 24 24"><path d="M5 19C5 10 11 5 19.5 4.5 19.5 13 14 19 5 19z"/><path d="M5 19l9-9M9.5 14.5h3.8M12 12V8.6"/></symbol>
+    <symbol id="rozet-kar" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.6 4.6L12 7l2.4-2.4M9.6 19.4L12 17l2.4 2.4M4.6 10.3l3.3.9-.9 3.2M19.4 10.3l-3.3.9.9 3.2"/></symbol>
+    <symbol id="rozet-dongu" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.6 4.4v3.4h-3.4"/><circle cx="12" cy="12" r="1.8"/></symbol>
+    <symbol id="rozet-kombo" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" transform="rotate(-6 12 12)"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></symbol>
+    <symbol id="rozet-enso" viewBox="0 0 24 24"><path d="M16.5 5.2A7.5 7.5 0 1 0 19.4 10"/><path d="M8.8 12.3l2.2 2.2 4.2-4.6"/></symbol>
+    <symbol id="rozet-simsek" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></symbol>
+    <symbol id="rozet-yildiz" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
+    <symbol id="rozet-bulut" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6-1.3A4.6 4.6 0 0 1 17 18.5z"/></symbol>
+    <symbol id="rozet-takvim" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M9 14.5l2 2 4-4"/></symbol>
     <symbol id="simge-tamamla" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.3 12.3l2.6 2.6 4.8-5.3"/></symbol>
   </svg>
 
@@ -100,6 +112,10 @@
 
     <!-- Anlık bildirim (ör. "Kusursuz Denge! x3") -->
     <div id="bildirim" class="gizli" role="status" aria-live="polite"></div>
+    <!-- Kazanılan rozetin madalyonu: ad yazmadan, logosuyla belirir -->
+    <div id="rozetGosterimi" class="gizli" role="status"></div>
+    <!-- Her 10 katmanda mevsim geçişi: ortada beliren mevsim adı -->
+    <div id="mevsimYazisi" class="gizli" aria-live="polite"><span class="mevsimAdi"></span><span class="mevsimAlti"></span></div>
     <!-- Rüzgâr başlayınca ya da yön değiştirince: esme yönüne kayarak solan yazı -->
     <div id="ruzgarYazisi" class="gizli" aria-hidden="true"><span class="ruzgarYaziUst"></span><span class="ruzgarYaziAlt"></span></div>
 
@@ -143,12 +159,12 @@
             <button id="btnArcade" class="dugme dugmeIkincil dugmeBuyuk" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-arcade"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Arcade</span><span class="dugmeAltMetni">20 bölüm, bölüm bölüm zorlaşır</span></span><span id="arcadeYildizi" class="modRozeti"></span><svg class="dugmeOk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5.5l6.5 6.5L9 18.5"/></svg></button>
           </div>
 
-          <!-- Kısayollar: görevler, palet ve geçmiş ayrı görünümlerde açılır -->
+          <!-- Kısayollar: rozetler, palet, geçmiş ve ayarlar ayrı görünümlerde açılır -->
           <div class="menuKisayollari">
-            <button id="btnGorevler" class="kisayol" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-gorev"/></svg>
-              <span class="kisayolMetni">Görevler</span>
-              <span id="gorevSayaci" class="bolumSayaci"></span>
+            <button id="btnRozetler" class="kisayol" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-rozet"/></svg>
+              <span class="kisayolMetni">Rozetler</span>
+              <span id="rozetSayaci" class="bolumSayaci"></span>
             </button>
             <button id="btnPaletler" class="kisayol" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#simge-palet"/></svg>
@@ -178,16 +194,16 @@
           <p class="bolumOzeti"><span class="bolumOzetYildizi" aria-hidden="true">★</span><span id="bolumToplami" class="bolumToplami"></span><span class="bolumOzetMetni">Hedef katmana ulaş. Kusursuz bırakışlar yıldız kazandırır.</span></p>
         </div>
 
-        <!-- Alt görünüm: Günün Görevleri -->
-        <div id="menuGorevler" class="menuGorunumu gizli">
+        <!-- Alt görünüm: Başarım rozetleri -->
+        <div id="menuRozetler" class="menuGorunumu gizli">
           <div class="altGorunumBasligi">
             <button class="geriDugmesi" type="button" data-menu-geri aria-label="Ana menüye dön">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5.5L8.5 12l6.5 6.5"/></svg>
             </button>
-            <h2 class="panelBasligi">Günün Görevleri</h2>
+            <h2 class="panelBasligi">Rozetler</h2>
           </div>
-          <ul id="gorevListesi" class="gorevListesi"></ul>
-          <p class="paletBilgisi">Görevler her gün yenilenir. Tamamladıkça yeni taş paletleri açılır.</p>
+          <div id="rozetIzgarasi" class="rozetIzgarasi"></div>
+          <p id="rozetBilgisi" class="rozetBilgisi" aria-live="polite"></p>
         </div>
 
         <!-- Alt görünüm: Taş Paleti -->
@@ -361,6 +377,6 @@
 
   <!-- Betikler: önce fizik motoru (yerel kopya, çevrimdışı da çalışır), sonra oyun -->
   <script src="matter.min.js"></script>
-  <script src="oyun.js?v=8"></script>
+  <script src="oyun.js?v=9"></script>
 </body>
 </html>
