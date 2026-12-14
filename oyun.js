@@ -898,6 +898,18 @@
     }
 
     /** Kusursuz denge süslemesini çizer (büyüme animasyonlu). */
+    /**
+     * Süslerin (kiraz dalı, fener) rüzgârla eğilmesi: dünya koordinatında açı.
+     * Sabit eğim + rüzgâr şiddetiyle büyüyen titrek salınım. tohum: her süsün kendi fazı.
+     */
+    static ruzgarEgimi(zaman, tohum) {
+      if (!isFinite(zaman)) return 0;   // menü süsleri gibi zamansız çizimler
+      tohum = tohum || 0;
+      const r = TasCizici.ruzgar || 0;
+      const s = Math.abs(r);
+      return r * 0.32 + Math.sin(zaman * (0.004 + s * 0.006) + tohum * 6.28) * (0.025 + s * 0.12);
+    }
+
     static susCiz(ctx, tas, zaman) {
       if (tas.sus === null || tas.sus === undefined) return;
       const buyume = yumusakGecis((zaman - tas.susZamani) / 650);
@@ -906,7 +918,7 @@
       ctx.save();
       ctx.translate(konum.x, konum.y);
       ctx.rotate(tas.govde.angle);
-      if (tas.sus === 0) TasCizici.kirazDaliCiz(ctx, tas.tanim, buyume);
+      if (tas.sus === 0) TasCizici.kirazDaliCiz(ctx, tas.tanim, buyume, zaman);
       else if (tas.sus === 1) TasCizici.yosunCiz(ctx, tas.tanim, buyume);
       else TasCizici.fenerCiz(ctx, tas.tanim, buyume, zaman);
       ctx.restore();
@@ -934,12 +946,13 @@
       ctx.restore();
     }
 
-    static kirazDaliCiz(ctx, tanim, buyume) {
+    static kirazDaliCiz(ctx, tanim, buyume, zaman) {
       const yon = tanim.susYonu;
       const t = tanim.susTohumu;
       const kokX = yon * (tanim.genislik / 2 - 5);
       const kokY = -tanim.yukseklik / 2 + 4;
       ctx.translate(kokX, kokY);
+      ctx.rotate(TasCizici.ruzgarEgimi(zaman, t[0]));
       ctx.scale(buyume, buyume);
       const ucX = yon * (20 + t[0] * 8);
       const ucY = -(9 + t[1] * 7);
@@ -1020,6 +1033,7 @@
       const kokX = yon * (tanim.genislik / 2 - 2);
       const kokY = -tanim.yukseklik * 0.18;
       ctx.translate(kokX, kokY);
+      ctx.rotate(TasCizici.ruzgarEgimi(zaman, tanim.susTohumu[1]) * 0.6);
       ctx.scale(buyume, buyume);
       // Askı dalı
       ctx.strokeStyle = '#5c4636';
@@ -1217,6 +1231,11 @@
       this.parlama = 0;
       this.solma = 0;    // kombo bozulunca kısa süreli soğuk solma
       this.ruzgar = 0;   // -1..1: yaprakları sürükler
+      this.ruzgarYumusak = 0;   // ekrana yansıyan rüzgâr: ani değişimler birkaç yüz ms'de oturur
+      this.sisSeritleri = [];
+      for (let i = 0; i < 5; i++) this.sisSeritleri.push({ x: Math.random() * 1.6 - 0.3, y: 0.22 + i * 0.13 + Math.random() * 0.05, en: 0.55 + Math.random() * 0.35, boy: 0.035 + Math.random() * 0.03, hiz: 0.7 + Math.random() * 0.6 });
+      this.ruzgarCizgileri = [];
+      for (let i = 0; i < 9; i++) this.ruzgarCizgileri.push({ x: Math.random(), y: 0.12 + Math.random() * 0.8, uzunluk: 0.12 + Math.random() * 0.16, hiz: 0.8 + Math.random() * 0.6, faz: Math.random() * 6.28 });
       // Süs zamanı (ms): ışın dönüşü, kuş kanadı, yıldız ve ışık zerresi titreşimi
       this.sure = 0;
       // Yükseldikçe beliren yıldızlar
@@ -1289,7 +1308,9 @@
 
     /** Görünen yaprak sayısı: kombo yükseldikçe çiçek yağmuru yoğunlaşır. */
     etkinYaprakSayisi() {
-      return Math.min(this.yapraklar.length, 22 + Math.round(sinirla(this.komboSeviye - 1, 0, 9) * 4));
+      // Rüzgâr esince daha çok yaprak savrulur
+      const ruzgarEki = Math.round(Math.abs(this.ruzgarYumusak) * 26);
+      return Math.min(this.yapraklar.length, 22 + ruzgarEki + Math.round(sinirla(this.komboSeviye - 1, 0, 9) * 4));
     }
 
     /** Kuzey ışıkları: dalgalanan üç ışık perdesi. */
@@ -1337,19 +1358,40 @@
     }
 
     guncelle(dt) {
+      this.ruzgarYumusak += (this.ruzgar - this.ruzgarYumusak) * (1 - Math.exp(-dt / 450));
+      const r = this.ruzgarYumusak;
+      const ruzgarSiddeti = Math.abs(r);
       for (let i = 0; i < this.yapraklar.length; i++) {
         const y = this.yapraklar[i];
-        y.salinimFazi += y.salinimHizi * dt;
-        y.y += y.dusmeHizi * dt;
-        y.x += (y.suruklenme + Math.sin(y.salinimFazi) * 0.00004 + this.ruzgar * 0.00016) * dt;
-        y.donus += y.donusHizi * dt;
+        y.salinimFazi += y.salinimHizi * (1 + ruzgarSiddeti * 2) * dt;
+        // Sert rüzgârda yaprak daha yatay uçar: düşüş yavaşlar, yanal hız artar
+        y.y += y.dusmeHizi * (1 - ruzgarSiddeti * 0.45) * dt;
+        y.x += (y.suruklenme * (1 - ruzgarSiddeti) + Math.sin(y.salinimFazi) * 0.00004 + r * (0.00045 + y.dusmeHizi * 12)) * dt;
+        y.donus += (y.donusHizi + r * 0.004) * dt;
         if (y.x < -0.14) {
           // Rüzgâr sola sürükledi: sağ kenardan yeniden girsin
           y.x = 1.1;
-        }
-        if (y.y > 1.06 || y.x > 1.12) {
+          y.y = Math.random() * 0.9;
+        } else if (y.x > 1.12 && r > 0.15) {
+          // Sağa esen rüzgâr: sol kenardan yeniden girsin
+          y.x = -0.1;
+          y.y = Math.random() * 0.9;
+        } else if (y.y > 1.06 || y.x > 1.12) {
           this.yapraklar[i] = this.yaprakOlustur(false);
         }
+      }
+      for (let i = 0; i < this.sisSeritleri.length; i++) {
+        const sis = this.sisSeritleri[i];
+        sis.x += r * sis.hiz * 0.00045 * dt;
+        if (sis.x - sis.en / 2 > 1.05) sis.x = -sis.en / 2 - 0.05;
+        if (sis.x + sis.en / 2 < -0.05) sis.x = 1 + sis.en / 2 + 0.05;
+      }
+      for (let i = 0; i < this.ruzgarCizgileri.length; i++) {
+        const c = this.ruzgarCizgileri[i];
+        c.x += r * c.hiz * 0.0011 * dt;
+        c.faz += dt * 0.004;
+        if (c.x > 1.3) { c.x = -0.3; c.y = 0.12 + Math.random() * 0.8; }
+        if (c.x < -0.3) { c.x = 1.3; c.y = 0.12 + Math.random() * 0.8; }
       }
       for (let i = 0; i < this.bulutlar.length; i++) {
         const b = this.bulutlar[i];
@@ -1715,13 +1757,60 @@
         ctx.fillStyle = 'rgba(96, 108, 138, ' + (0.22 * this.solma * this.solma).toFixed(3) + ')';
         ctx.fillRect(0, 0, g, y);
       }
+      // Sis şeritleri: rüzgârla yatay akan uzun, yumuşak bulutçuklar. Önde koyu (yoğun) uç,
+      // arkada incelen kuyruk: akış yönü tek bakışta okunur.
+      const siddet = Math.abs(this.ruzgarYumusak);
+      if (siddet > 0.04) {
+        const yonIsareti = this.ruzgarYumusak < 0 ? -1 : 1;
+        for (let i = 0; i < this.sisSeritleri.length; i++) {
+          const sis = this.sisSeritleri[i];
+          const sx = sis.x * g;
+          const sy = sis.y * y;
+          const en = sis.en * g;
+          const boy = sis.boy * y * (0.8 + siddet * 0.5);
+          const bas = sx + yonIsareti * en / 2;   // önde giden uç
+          const kuyruk = sx - yonIsareti * en / 2;
+          const dolgu = ctx.createLinearGradient(kuyruk, 0, bas, 0);
+          const a = Math.min(1, siddet * 1.5) * 0.3;
+          dolgu.addColorStop(0, 'rgba(255, 255, 255, 0)');
+          dolgu.addColorStop(0.7, 'rgba(255, 255, 255, ' + (a * 0.8).toFixed(3) + ')');
+          dolgu.addColorStop(0.92, 'rgba(255, 255, 255, ' + a.toFixed(3) + ')');
+          dolgu.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = dolgu;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, en / 2, boy / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Rüzgâr çizgileri: ince, soluk, esme yönünde kayan hava akımları
+      if (siddet > 0.05) {
+        const sayi = Math.min(this.ruzgarCizgileri.length, 2 + Math.round(siddet * 7));
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1, birim * 0.9);
+        for (let i = 0; i < sayi; i++) {
+          const c = this.ruzgarCizgileri[i];
+          const bas = c.x * g;
+          const boy = c.uzunluk * g * (0.6 + siddet * 0.6) * (this.ruzgarYumusak < 0 ? -1 : 1);
+          const cy = c.y * y;
+          const dalga = 4 * birim;
+          ctx.globalAlpha = sinirla(siddet * 1.4, 0, 1) * 0.32 * (0.6 + 0.4 * Math.sin(c.faz));
+          ctx.beginPath();
+          ctx.moveTo(bas, cy);
+          ctx.bezierCurveTo(bas + boy * 0.33, cy - dalga, bas + boy * 0.66, cy + dalga, bas + boy, cy);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
       const etkin = this.etkinYaprakSayisi();
       for (let i = 0; i < etkin; i++) {
         const yp = this.yapraklar[i];
         const boyut = yp.boyut * birim;
         ctx.save();
         ctx.translate(yp.x * g, yp.y * y);
-        ctx.rotate(yp.donus);
+        // Sert rüzgârda yaprak, uçtuğu yöne doğru yatar (sivri ucu önde)
+        const yatis = Math.min(1, siddet * 1.4);
+        ctx.rotate(yp.donus * (1 - yatis) + (this.ruzgarYumusak < 0 ? -Math.PI / 2 : Math.PI / 2) * yatis + Math.sin(yp.salinimFazi) * 0.4 * yatis);
         ctx.scale(1, 0.55 + 0.45 * Math.cos(yp.salinimFazi));
         ctx.globalAlpha = yp.saydamlik;
         ctx.beginPath();
@@ -1809,6 +1898,59 @@
     }
 
     /** Her karede çağrılır: seyrek notalar çalar; kombo yükseldikçe notalar biraz sıklaşır. */
+    /**
+     * Rüzgâr uğultusu: döngüsel gürültü → bant geçiren süzgeç → kazanç. Şiddet büyüdükçe
+     * ses belirgin biçimde yükselir ve tizleşir; ruzgarGuncelle her karede ani esintiler ekler.
+     */
+    ruzgarAyarla(ruzgar) {
+      this.ruzgarHedefi = Math.min(1, Math.abs(ruzgar || 0));
+      if (!this.baglam || this.ruzgarKaynagi || this.ruzgarHedefi === 0) return;
+      const c = this.baglam;
+      const uzunluk = Math.floor(c.sampleRate * 3);
+      const tampon = c.createBuffer(1, uzunluk, c.sampleRate);
+      const veri = tampon.getChannelData(0);
+      // Pembe gürültüye yakın (yumuşak) uğultu
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < uzunluk; i++) {
+        const beyaz = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + beyaz * 0.029591;
+        b1 = 0.985 * b1 + beyaz * 0.032534;
+        b2 = 0.95 * b2 + beyaz * 0.048056;
+        veri[i] = (b0 + b1 + b2 + beyaz * 0.03) * 2.2;
+      }
+      const kaynak = c.createBufferSource();
+      kaynak.buffer = tampon;
+      kaynak.loop = true;
+      this.ruzgarSuzgeci = c.createBiquadFilter();
+      this.ruzgarSuzgeci.type = 'bandpass';
+      this.ruzgarSuzgeci.frequency.value = 400;
+      this.ruzgarSuzgeci.Q.value = 0.8;
+      this.ruzgarKazanci = c.createGain();
+      this.ruzgarKazanci.gain.value = 0;
+      kaynak.connect(this.ruzgarSuzgeci);
+      this.ruzgarSuzgeci.connect(this.ruzgarKazanci);
+      this.ruzgarKazanci.connect(this.anaKazanc);
+      kaynak.start();
+      this.ruzgarKaynagi = kaynak;
+      this.ruzgarSeviyesi = 0;
+      this.esintiFazi = 0;
+    }
+
+    ruzgarGuncelle(dt) {
+      if (!this.ruzgarKaynagi || !this.baglam) return;
+      const hedef = this.ruzgarHedefi || 0;
+      this.ruzgarSeviyesi += (hedef - this.ruzgarSeviyesi) * (1 - Math.exp(-dt / 700));
+      const s = this.ruzgarSeviyesi;
+      this.esintiFazi += dt * (0.0011 + s * 0.0016);
+      // İki farklı hızdaki dalganın toplamı: düzensiz esinti
+      const esinti = 0.5 + 0.3 * Math.sin(this.esintiFazi) + 0.2 * Math.sin(this.esintiFazi * 2.7 + 1.3);
+      // Hafif rüzgâr fısıltı, sert rüzgâr belirgin uğultu (şiddetin karesiyle büyür)
+      const ses = s < 0.01 ? 0 : (0.05 + s * s * 0.9) * (0.55 + 0.45 * esinti);
+      const t = this.baglam.currentTime;
+      this.ruzgarKazanci.gain.setTargetAtTime(ses, t, 0.08);
+      this.ruzgarSuzgeci.frequency.setTargetAtTime(300 + s * 700 + esinti * s * 500, t, 0.1);
+    }
+
     fonGuncelle(dt, seviye) {
       if (!this.baglam || !this.notaYolu || this.baglam.state !== 'running') return;
       const c = this.baglam;
@@ -2690,17 +2832,10 @@
 
       // Bırakma kılavuzu (yalnızca oyun sırasında)
       if (secenek.kilavuz && kule.sarkac) {
-        const sg = kule.sarkac.tas.govde;
-        ctx.save();
-        ctx.strokeStyle = 'rgba(110, 90, 120, 0.28)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([2, 6]);
-        ctx.beginPath();
-        ctx.moveTo(sg.position.x, sg.position.y + kule.sarkac.tas.tanim.yukseklik / 2 + 4);
-        ctx.lineTo(sg.position.x, kule.tepeY() - 2);
-        ctx.stroke();
-        ctx.restore();
+        KartpostalOlusturucu.kilavuzCiz(ctx, kule);
       }
+      // Rüzgâr: kule tepesinden savrulan duman
+      if (secenek.kilavuz) KartpostalOlusturucu.dumanCiz(ctx, kule, secenek.zaman);
 
       for (let i = 0; i < kule.taslar.length; i++) {
         TasCizici.tasCiz(ctx, kule.taslar[i]);
@@ -2715,6 +2850,68 @@
       ctx.restore();
 
       secenek.arkaPlan.yapraklariCiz(ctx, g, y);
+    }
+
+    /**
+     * Bırakma kılavuzu. Rüzgâr düşen taşa sabit yatay ivme verir; yerçekimi de sabit olduğundan
+     * (ve hava sürtünmesi iki bileşeni aynı oranda yavaşlattığından) taş eğik bir doğru üzerinde
+     * düşer. Çizgi bu doğruyu gösterir: eğim = rüzgâr ivmesi / yerçekimi ivmesi.
+     */
+    static kilavuzCiz(ctx, kule) {
+      const sg = kule.sarkac.tas.govde;
+      const basY = sg.position.y + kule.sarkac.tas.tanim.yukseklik / 2 + 4;
+      const sonY = kule.tepeY() - 2;
+      const egim = (kule.ruzgarKuvveti || 0) / 0.001;   // motor.gravity.scale varsayılanı
+      const kayma = egim * (sonY - basY);
+      const sonX = sg.position.x + kayma;
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 6]);
+      ctx.strokeStyle = Math.abs(kayma) > 1 ? 'rgba(110, 90, 120, 0.42)' : 'rgba(110, 90, 120, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(sg.position.x, basY);
+      ctx.lineTo(sonX, sonY);
+      ctx.stroke();
+      // Rüzgârda: çizginin ucunda taşın konacağı yeri gösteren küçük ok
+      if (Math.abs(kayma) > 1) {
+        ctx.setLineDash([]);
+        const aci = Math.atan2(sonY - basY, kayma);
+        ctx.fillStyle = 'rgba(110, 90, 120, 0.5)';
+        ctx.translate(sonX, sonY);
+        ctx.rotate(aci);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-7, -3.5);
+        ctx.lineTo(-7, 3.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /** Kule tepesinden yükselen ince duman: rüzgâr esince o yöne savrulur. */
+    static dumanCiz(ctx, kule, zaman) {
+      const r = TasCizici.ruzgar || 0;
+      const s = Math.abs(r);
+      if (s < 0.04 || !kule.taslar.length) return;
+      const tepe = kule.tepeY();
+      ctx.save();
+      for (let k = 0; k < 7; k++) {
+        const yas = ((zaman / 1600) + k / 7) % 1;
+        const px = AYAR.MERKEZ_X + r * yas * yas * 150 + Math.sin(zaman / 500 + k) * 3;
+        const py = tepe - 6 - yas * (60 - s * 30);
+        const yaricap = 4 + yas * 12;
+        // Kenarı yumuşak bulutçuk: sis gibi dağılır, kabarcık gibi görünmez
+        const a = (1 - yas) * yas * 4 * 0.2 * Math.min(1, s * 2.5);
+        const bulut = ctx.createRadialGradient(px, py, 0, px, py, yaricap * 1.6);
+        bulut.addColorStop(0, 'rgba(255, 255, 255, ' + a.toFixed(3) + ')');
+        bulut.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = bulut;
+        ctx.beginPath();
+        ctx.ellipse(px, py, yaricap * 1.6 * (1 + s * yas), yaricap * 1.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     /** Kırmızı Japon mührü: "平 衡" (denge). */
@@ -3654,8 +3851,28 @@
     }
 
     /** Rüzgârı ve sıradaki özel taşı ayarlar; üstteki bilgi etiketini günceller. */
+    /** Rüzgâr başlayınca, yön ya da şiddet değişince ortada soluk bir yazı esme yönüne kayarak söner. */
+    ruzgarYazisiGoster(ruzgar) {
+      const oge = ogeAl('ruzgarYazisi');
+      if (!oge) return;
+      const guc = ruzgar === 0 ? 0 : 1 + Math.min(2, Math.floor(Math.abs(ruzgar) * 3));
+      const anahtar = guc ? guc + (ruzgar < 0 ? 's' : 'r') : '';
+      if (anahtar === this.sonRuzgarYazisi) return;
+      this.sonRuzgarYazisi = anahtar;
+      if (!guc) { gizle(oge); return; }
+      const sol = ruzgar < 0;
+      oge.querySelector('.ruzgarYaziUst').textContent = sol ? '‹‹ Rüzgâr' : 'Rüzgâr ››';
+      oge.querySelector('.ruzgarYaziAlt').textContent = ['hafif', 'orta', 'sert'][guc - 1] + ' · ' + (sol ? 'sola' : 'sağa');
+      oge.className = 'gizli guc' + guc + (sol ? ' solaKayar' : '');
+      void oge.offsetWidth; // animasyonu yeniden başlat
+      oge.classList.remove('gizli');
+      if (this.ruzgarYaziZamanlayici) window.clearTimeout(this.ruzgarYaziZamanlayici);
+      this.ruzgarYaziZamanlayici = window.setTimeout(function () { oge.classList.add('gizli'); }, 3600);
+    }
+
     ruzgariAyarla(ruzgar, tanim) {
       this.ruzgar = ruzgar;
+      this.ses.ruzgarAyarla(ruzgar);
       this.kule.ruzgarKuvveti = ruzgar * AYAR.RUZGAR_KUVVETI;
       this.arkaPlan.ruzgar = ruzgar;
       if (!tanim) this.ipucuGizle(); // oyun dışı durumlar (menü, oyun sonu, kartpostal)
@@ -3665,7 +3882,8 @@
       // Rüzgârın yönü simgenin yönüyle, gücü 1-3 çizgiyle gösterilir.
       const isaretler = [];
       if (tanim && OZEL_TASLAR[tanim.tur]) isaretler.push({ tur: tanim.tur, ad: OZEL_TASLAR[tanim.tur].ad.replace(' taş', '') });
-      if (ruzgar !== 0) isaretler.push({ tur: 'ruzgar', ad: 'Rüzgâr', guc: 1 + Math.min(2, Math.floor(Math.abs(ruzgar) * 3)), sol: ruzgar < 0 });
+      // Rüzgâr köşede değil, sahnede gösterilir: soluk yazı + sis + yapraklar
+      this.ruzgarYazisiGoster(ruzgar);
       const anahtar = isaretler.map(function (i) { return i.tur + (i.guc || '') + (i.sol ? 's' : ''); }).join('|');
       if (!isaretler.length) {
         this.sonEtiketMetni = '';
@@ -3675,6 +3893,10 @@
       }
       if (anahtar === this.sonEtiketMetni && !oge.classList.contains('gizli')) return;
       this.sonEtiketMetni = anahtar;
+      // Yalnızca haber verir: birkaç saniye sonra solar, oyun boyunca göz çekmez
+      oge.classList.remove('soluk');
+      if (this.etiketSolmaZamanlayici) window.clearTimeout(this.etiketSolmaZamanlayici);
+      this.etiketSolmaZamanlayici = window.setTimeout(function () { oge.classList.add('soluk'); }, 2600);
       const svgAd = 'http://www.w3.org/2000/svg';
       oge.textContent = '';
       for (let i = 0; i < isaretler.length; i++) {
@@ -3699,12 +3921,8 @@
         yazi.appendChild(ad);
         satir.appendChild(yazi);
         if (is.guc) {
-          // Rüzgâr: şiddet kelimesi + yön, esme yönünde akan 1-3 ok, yönü gösteren büyük ok
+          // Rüzgâr: esme yönünde akan 1-3 ok ve yönü gösteren büyük ok (şiddet/yön ekran okuyucuya aria-label ile söylenir)
           satir.classList.add('guc' + is.guc);
-          const alt = document.createElement('span');
-          alt.className = 'durumAlti';
-          alt.textContent = ['hafif', 'orta', 'sert'][is.guc - 1] + ' · ' + (is.sol ? 'sola' : 'sağa');
-          yazi.appendChild(alt);
           const oklar = document.createElement('span');
           oklar.className = 'ruzgarOklari';
           for (let k = 0; k < 3; k++) {
@@ -4518,6 +4736,7 @@
       const ctx = this.ctx;
       const g = this.tuval.width;
       const y = this.tuval.height;
+      TasCizici.ruzgar = this.durum === 'kartpostal' ? 0 : this.arkaPlan.ruzgarYumusak;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
       // İniş sarsıntısı: kamerayı çok kısa süre titretir
@@ -4582,6 +4801,7 @@
         if (this.kap) this.kap.classList.toggle('karanlikGok', karanlik);
       }
       this.ses.fonGuncelle(dt, this.arkaPlan.komboSeviye);
+      this.ses.ruzgarGuncelle(this.ayarlarAcik ? 0 : dt);
       this.sarsinti *= Math.exp(-dt / 130);
       this.parcaciklar.guncelle(dt);
       this.kameraHedefiniGuncelle();

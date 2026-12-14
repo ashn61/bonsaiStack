@@ -3582,3 +3582,76 @@ body {
   #bildirim { animation: bildirimSolar 1700ms ease both; }
   @keyframes bildirimSolar { 0%, 100% { opacity: 0; } 12%, 75% { opacity: 0.9; } }
 }
+
+
+/* Rüzgâr ve özel taş işareti yalnızca haber verir: birkaç saniye sonra yavaşça solar */
+#ruzgarEtiketi {
+  transition: opacity 900ms ease;
+}
+
+#ruzgarEtiketi.soluk {
+  opacity: 0;
+}
+
+
+/* =====================================================================
+   Rüzgâr yazısı: "Kusursuz Denge" gibi kutusuz ve soluk. Sallanan taş ile
+   kule arasında belirir, rüzgârın estiği yöne kayarak kaybolur.
+   ===================================================================== */
+#ruzgarYazisi {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1em;
+  pointer-events: none;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  --kayma: 1;
+  animation: ruzgarYaziKayar 3600ms cubic-bezier(0.3, 0.6, 0.4, 1) both;
+}
+
+#ruzgarYazisi.solaKayar { --kayma: -1; }
+
+.ruzgarYaziUst {
+  font-family: var(--yaziBaslik);
+  font-size: 1.4em;
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: #4f6584;
+  text-shadow: 0 0 16px rgba(255, 250, 244, 0.95), 0 0 6px rgba(255, 250, 244, 0.95), 0 0 2px rgba(255, 250, 244, 0.95);
+}
+
+.ruzgarYaziAlt {
+  font-family: var(--yaziGovde);
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--murekkep);
+  opacity: 0.75;
+  text-shadow: 0 0 10px rgba(255, 250, 244, 0.95), 0 0 3px rgba(255, 250, 244, 0.95);
+}
+
+/* Sert rüzgâr kırmızı mürekkeple yazılır */
+#ruzgarYazisi.guc3 .ruzgarYaziUst { color: var(--muhurKirmizi); }
+
+#oyunKabi.karanlikGok .ruzgarYaziUst { color: #c6d6ff; text-shadow: 0 0 14px rgba(30, 22, 50, 0.8), 0 0 4px rgba(30, 22, 50, 0.8); }
+#oyunKabi.karanlikGok #ruzgarYazisi.guc3 .ruzgarYaziUst { color: #ffb4a8; }
+#oyunKabi.karanlikGok .ruzgarYaziAlt { color: #fbf7f2; text-shadow: 0 0 10px rgba(30, 22, 50, 0.8); }
+
+/* Rüzgârın geldiği yandan süzülerek girer, ortada kısa durur, estiği yöne kayarak söner */
+@keyframes ruzgarYaziKayar {
+  0%   { opacity: 0; translate: calc(var(--kayma) * -2.5em) 0; }
+  14%  { opacity: 0.9; translate: 0 0; }
+  70%  { opacity: 0.85; translate: calc(var(--kayma) * 0.8em) 0; }
+  100% { opacity: 0; translate: calc(var(--kayma) * 4em) 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ruzgarYazisi { animation: bildirimSolar 3600ms ease both; }
+}
