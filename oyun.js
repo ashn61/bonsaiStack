@@ -3292,17 +3292,71 @@
       return this.mod === 'gunluk' ? 'Günlük Meydan Okuma #' + this.tohum : 'Sonsuz Zen Modu';
     }
 
-    bildirimGoster(metin) {
+    /**
+     * Kısa bildirim. secenek: { alt: ikinci satır, tur: 'kusursuz'|'bozuldu'|'hiz'|'gorev',
+     * dunya: {x, y} }. Dünya noktası verilirse yazı kulenin tepesinden süzülerek yükselir;
+     * verilmezse ekranın üst üçte birinde belirir.
+     */
+    bildirimGoster(metin, secenek) {
       const oge = this.ogeler.bildirim;
       if (!oge) return;
-      oge.textContent = metin;
+      secenek = secenek || {};
+      while (oge.firstChild) oge.removeChild(oge.firstChild);
+      const ust = document.createElement('span');
+      ust.className = 'bildirimUst';
+      ust.textContent = metin;
+      oge.appendChild(ust);
+      if (secenek.alt) {
+        const alt = document.createElement('span');
+        alt.className = 'bildirimAlt';
+        alt.textContent = secenek.alt;
+        oge.appendChild(alt);
+      }
+      oge.className = 'bildirim-' + (secenek.tur || 'genel');
+      this.bildirimNoktasi = secenek.dunya || null;
+      if (this.bildirimNoktasi) {
+        oge.classList.add('kuleBildirimi');
+        this.bildirimiKonumla();
+      } else {
+        oge.style.left = '';
+        oge.style.top = '';
+      }
       oge.classList.add('gizli');
       void oge.offsetWidth; // CSS animasyonunu yeniden başlat
       oge.classList.remove('gizli');
+      const oyun = this;
       if (this.bildirimZamanlayici) window.clearTimeout(this.bildirimZamanlayici);
       this.bildirimZamanlayici = window.setTimeout(function () {
         oge.classList.add('gizli');
-      }, 1500);
+        oyun.bildirimNoktasi = null;
+      }, 1700);
+    }
+
+    /** Bırakılan taşın biraz üstü: bildirim buradan yükselir. */
+    bildirimNoktasiBul(tas) {
+      if (!tas || !tas.govde) return null;
+      return { x: AYAR.MERKEZ_X, y: tas.govde.position.y - tas.tanim.yukseklik / 2 - 34 };
+    }
+
+    /** Kuleye bağlı bildirimi, kamera kaysa da taşın üstünde tutar (her karede çağrılır). */
+    bildirimiKonumla() {
+      const oge = this.ogeler.bildirim;
+      const nokta = this.bildirimNoktasi;
+      if (!oge || !nokta) return;
+      const g = this.tuval.width;
+      const y = this.tuval.height;
+      const gorunen = this.tuval.clientHeight;
+      if (!(gorunen > 0)) return;
+      const olcek = Kamera.tabanOlcek(g, y) * this.kamera.yakinlik;
+      const oran = gorunen / y;
+      const ekranX = ((nokta.x - this.kamera.x) * olcek + g / 2) * oran;
+      let ekranY = ((nokta.y - this.kamera.y) * olcek + y / 2) * oran;
+      // Üst bandın (denge yayı) altında kalsın
+      const enAz = gorunen * 0.3;
+      if (ekranY < enAz) ekranY = enAz;
+      const genislik = this.tuval.clientWidth;
+      oge.style.left = sinirla(ekranX, genislik * 0.3, genislik * 0.7) + 'px';
+      oge.style.top = ekranY + 'px';
     }
 
     enIyiyiKaydet() {
@@ -3511,7 +3565,12 @@
         ozel: this.ozelSayisi
       });
       if (yeniler.length) {
-        this.bildirimGoster('Görev tamamlandı ' + this.gorevler.tamamlananSayisi() + '/' + this.gorevler.gorevler.length);
+        const tepe = this.kule.taslar && this.kule.taslar.length ? this.kule.taslar[this.kule.taslar.length - 1] : null;
+        this.bildirimGoster('Görev tamamlandı', {
+          alt: this.gorevler.tamamlananSayisi() + ' / ' + this.gorevler.gorevler.length,
+          tur: 'gorev',
+          dunya: tepe ? this.bildirimNoktasiBul(tepe) : null
+        });
         titret([15, 40, 15]);
       }
       return yeniler.length > 0;
@@ -3860,13 +3919,17 @@
         this.ses.canak(this.kombo);
         // Kombo eşikleri gökyüzünü değiştirir: 3 altın saat, 6 alacakaranlık, 9 kuzey ışıkları
         const temaAdi = this.kombo === 3 ? ' · Altın Saat' : this.kombo === 6 ? ' · Alacakaranlık' : this.kombo === 9 ? ' · Kuzey Işıkları' : '';
-        this.bildirimGoster('Kusursuz Denge!' + (this.kombo >= 2 ? ' x' + this.kombo : '') + (temaAdi || hizEki));
+        const ayrintilar = [];
+        if (this.kombo >= 2) ayrintilar.push('×' + this.kombo + ' kombo');
+        if (temaAdi) ayrintilar.push(temaAdi.replace(' · ', ''));
+        else if (hizPuani > 0) ayrintilar.push('hız +' + hizPuani);
+        this.bildirimGoster('Kusursuz Denge!', { alt: ayrintilar.join(' · '), tur: 'kusursuz', dunya: this.bildirimNoktasiBul(sonuc.tas) });
       } else {
         if (this.kombo >= 2) {
           this.arkaPlan.komboKirildi();
-          this.bildirimGoster('Kombo bozuldu' + hizEki);
+          this.bildirimGoster('Kombo bozuldu', { alt: hizPuani > 0 ? 'hız +' + hizPuani : '', tur: 'bozuldu', dunya: this.bildirimNoktasiBul(sonuc.tas) });
         } else if (hizPuani > 0) {
-          this.bildirimGoster('Hızlı bırakış +' + hizPuani);
+          this.bildirimGoster('Hızlı bırakış', { alt: 'hız +' + hizPuani, tur: 'hiz', dunya: this.bildirimNoktasiBul(sonuc.tas) });
         }
         this.kombo = 0;
       }
@@ -4377,6 +4440,7 @@
         kilavuz: this.durum === 'oynuyor'
       });
       if (this.durum === 'menu') this.menuSusleriniCiz(ctx, g, y, zaman);
+      if (this.bildirimNoktasi) this.bildirimiKonumla();
       if (this.durum === 'kartpostal' && this.kartpostalBilgisi) {
         const ilerleme = (zaman - this.kartpostalBaslangic) / 1500;
         const saydamlik = yumusakGecis((ilerleme - 0.45) / 0.55);

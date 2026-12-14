@@ -3364,3 +3364,221 @@ body {
   top: -0.3em;
   right: 0.9em;
 }
+
+
+/* =====================================================================
+   Kuleyi Tamamla: sağ altta kırmızı mühür. Basınca damga gibi iner.
+   ===================================================================== */
+#btnKuleyiTamamla.tamamlaMuhru {
+  position: absolute;
+  left: auto;
+  right: calc(1em + var(--guvenliSag));
+  bottom: calc(1.2em + var(--guvenliAlt));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.2em;
+  border: none;
+  font-size: min(1em, 2.2cqh);
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transform: none;
+}
+
+#btnKuleyiTamamla.tamamlaMuhru:not(.gizli) {
+  animation: muhurBelir 520ms cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+}
+
+@keyframes muhurBelir {
+  from { opacity: 0; transform: scale(0.6) rotate(8deg); }
+  to   { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.muhurKaresi {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.6em;
+  height: 3.6em;
+  border-radius: 0.95em 0.8em 1em 0.75em;
+  color: #fff8f2;
+  background: radial-gradient(120% 90% at 30% 20%, #d9584d, #b33a31 70%);
+  box-shadow:
+    0 0.6em 1.1em -0.6em rgba(150, 40, 30, 0.9),
+    inset 0 0 0 2px rgba(255, 236, 226, 0.45),
+    inset 0 0 0 5px #b33a31,
+    inset 0 0 0 6.5px rgba(255, 236, 226, 0.35);
+  transform: rotate(-6deg);
+  transition: transform 160ms cubic-bezier(0.3, 0.7, 0.4, 1.4), box-shadow 160ms ease;
+}
+
+/* Mürekkebin kâğıda tam oturmadığı küçük boşluklar */
+.muhurKaresi::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 72% 80%, rgba(255, 255, 255, 0.18) 0 2px, transparent 3px),
+    radial-gradient(circle at 20% 66%, rgba(255, 255, 255, 0.14) 0 1.5px, transparent 2.5px);
+  pointer-events: none;
+}
+
+.muhurKaresi svg {
+  width: 1.8em;
+  height: 1.8em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.muhurYazisi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--yaziBaslik);
+  font-size: 0.8em;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--bantMurekkep, var(--murekkep));
+  text-shadow: 0 0 10px var(--bantHale, rgba(255, 250, 244, 0.95));
+}
+
+.muhurYazisi small {
+  font-family: var(--yaziGovde);
+  font-size: 0.78em;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+/* Damga: aşağı bastırılır, gölge kısalır */
+#btnKuleyiTamamla.tamamlaMuhru:active,
+#btnKuleyiTamamla.tamamlaMuhru:hover:active {
+  transform: none;
+}
+
+#btnKuleyiTamamla.tamamlaMuhru:active .muhurKaresi {
+  transform: rotate(-3deg) scale(0.9);
+  box-shadow:
+    0 0.15em 0.3em -0.1em rgba(150, 40, 30, 0.9),
+    inset 0 0 0 2px rgba(255, 236, 226, 0.45),
+    inset 0 0 0 5px #b33a31,
+    inset 0 0 0 6.5px rgba(255, 236, 226, 0.35);
+}
+
+@media (hover: hover) {
+  #btnKuleyiTamamla.tamamlaMuhru:hover {
+    transform: none;
+  }
+  #btnKuleyiTamamla.tamamlaMuhru:hover .muhurKaresi {
+    transform: rotate(-2deg) scale(1.05);
+  }
+}
+
+#btnKuleyiTamamla.tamamlaMuhru:focus-visible {
+  outline: 3px solid var(--adacayiDerin);
+  outline-offset: 3px;
+  border-radius: 1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #btnKuleyiTamamla.tamamlaMuhru:not(.gizli) { animation: none; }
+}
+
+#oyunKabi.karanlikGok .muhurYazisi {
+  color: #fbf7f2;
+  text-shadow: 0 1px 8px rgba(20, 16, 40, 0.8);
+}
+
+/* =====================================================================
+   Bildirim: kutu yok, yazı kulenin tepesinden süzülür ve solarak kaybolur.
+   Yarı saydam ve yumuşak hale ile göz yormaz.
+   ===================================================================== */
+#bildirim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+  max-width: 90%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  font-style: normal;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow: visible;
+  --bildirimRengi: var(--gulDerin);
+  --bildirimHalesi: rgba(255, 250, 244, 0.9);
+  animation: bildirimSuzul 1700ms cubic-bezier(0.25, 0.8, 0.35, 1) both;
+}
+
+#bildirim.kuleBildirimi {
+  transform: translate(-50%, -100%);
+}
+
+.bildirimUst {
+  font-family: var(--yaziBaslik);
+  font-size: 1.45em;
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--bildirimRengi);
+  text-shadow:
+    0 0 16px var(--bildirimHalesi),
+    0 0 6px var(--bildirimHalesi),
+    0 0 2px var(--bildirimHalesi);
+}
+
+.bildirimAlt {
+  font-family: var(--yaziGovde);
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--murekkep);
+  opacity: 0.75;
+  text-shadow: 0 0 10px var(--bildirimHalesi), 0 0 3px var(--bildirimHalesi);
+}
+
+.bildirimAlt:empty {
+  display: none;
+}
+
+.bildirim-bozuldu { --bildirimRengi: var(--murekkep); }
+.bildirim-bozuldu .bildirimUst { opacity: 0.7; }
+.bildirim-hiz     { --bildirimRengi: #8a6a2c; }
+.bildirim-gorev   { --bildirimRengi: var(--adacayiKoyu); }
+
+#oyunKabi.karanlikGok #bildirim {
+  --bildirimHalesi: rgba(30, 22, 50, 0.75);
+}
+#oyunKabi.karanlikGok .bildirimAlt,
+#oyunKabi.karanlikGok .bildirim-bozuldu { color: #fbf7f2; }
+#oyunKabi.karanlikGok .bildirim-kusursuz { --bildirimRengi: #ffc9d6; }
+#oyunKabi.karanlikGok .bildirim-gorev    { --bildirimRengi: #c7e3c4; }
+#oyunKabi.karanlikGok .bildirim-hiz      { --bildirimRengi: #f1cf86; }
+#oyunKabi.karanlikGok .bildirim-bozuldu  { --bildirimRengi: #fbf7f2; }
+
+/* Belirir, yavaşça yükselir, en üstte solar */
+@keyframes bildirimSuzul {
+  0%   { opacity: 0; translate: 0 0.6em; scale: 0.94; }
+  14%  { opacity: 0.92; translate: 0 0; scale: 1; }
+  70%  { opacity: 0.85; translate: 0 -1.4em; }
+  100% { opacity: 0; translate: 0 -2.4em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bildirim { animation: bildirimSolar 1700ms ease both; }
+  @keyframes bildirimSolar { 0%, 100% { opacity: 0; } 12%, 75% { opacity: 0.9; } }
+}

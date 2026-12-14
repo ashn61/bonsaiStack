@@ -17,7 +17,7 @@
   <!-- Ana ekrana eklenebilir uygulama (PWA): manifest bağlantısını oyun.js yalnızca http/https altında ekler
        (dosyadan çift tıklayarak açıldığında tarayıcı manifesti engelleyip konsola hata yazmasın diye) -->
   <link rel="apple-touch-icon" href="simge-192.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -45,6 +45,7 @@
     <symbol id="simge-gorev" viewBox="0 0 24 24"><path d="M4.5 7l1.6 1.6L9 5.8"/><path d="M12 7h7.5"/><path d="M4.5 13l1.6 1.6L9 11.8"/><path d="M12 13h7.5"/><path d="M5 18.8h2.6"/><path d="M12 19h7.5"/></symbol>
     <symbol id="simge-palet" viewBox="0 0 24 24"><circle cx="8.5" cy="9" r="4.5"/><circle cx="15.5" cy="9" r="4.5"/><circle cx="12" cy="15" r="4.5"/></symbol>
     <symbol id="simge-gecmis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="simge-kuleBayrak" viewBox="0 0 24 24"><ellipse cx="12" cy="19" rx="7.5" ry="2.4"/><ellipse cx="12" cy="13.8" rx="5.8" ry="2.2"/><ellipse cx="12" cy="9" rx="4.2" ry="1.9"/><path d="M12 6.8V3.2"/><path d="M12 3.2l3 1.2-3 1.2"/></symbol>
     <symbol id="simge-tamamla" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.3 12.3l2.6 2.6 4.8-5.3"/></symbol>
   </svg>
 
@@ -110,7 +111,10 @@
     </div>
 
     <!-- Yalnızca oyun sırasında görünür -->
-    <button id="btnKuleyiTamamla" class="dugme dugmeCam gizli" type="button"><span class="dugmeSimge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-tamamla"/></svg></span><span class="dugmeYazi"><span class="dugmeMetni">Kuleyi Tamamla</span></span></button>
+    <button id="btnKuleyiTamamla" class="tamamlaMuhru gizli" type="button" aria-label="Kuleyi tamamla, kartpostal olarak sakla">
+      <span class="muhurKaresi" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><use href="#simge-kuleBayrak"/></svg></span>
+      <span class="muhurYazisi" aria-hidden="true">Tamamla<small>kartpostal</small></span>
+    </button>
 
     <!-- Başlangıç menüsü -->
     <section id="menuEkrani" class="katman" aria-labelledby="menuBasligi">
@@ -355,6 +359,6 @@
 
   <!-- Betikler: önce fizik motoru (yerel kopya, çevrimdışı da çalışır), sonra oyun -->
   <script src="matter.min.js"></script>
-  <script src="oyun.js"></script>
+  <script src="oyun.js?v=6"></script>
 </body>
 </html>
